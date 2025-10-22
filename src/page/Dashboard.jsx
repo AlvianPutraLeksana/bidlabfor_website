@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "./Dashboard.css";
+import Navbar from "./Navbar";
 import puslabforLogo from "../assets/PusLabFor.png";
 import gambar1 from "../assets/Gambar 1.png";
 import gambar2 from "../assets/Gambar 2.png";
@@ -13,44 +14,16 @@ import { useNavigate } from "react-router-dom";
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [hoveredService, setHoveredService] = useState(null);
-  const [scrolled, setScrolled] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [activeTestimonial, setActiveTestimonial] = useState(0);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    window.location.href = "/";
-  };
-
-  const toggleDropdown = () => {
-    setDropdownOpen(!dropdownOpen);
-  };
-
-  const handleNavigateToData = () => {
-    navigate("/data");
-    setDropdownOpen(false);
-  };
-
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
-
     const handleMouseMove = (e) => {
       setMousePosition({ x: e.clientX, y: e.clientY });
     };
 
-    const handleClickOutside = (event) => {
-      if (!event.target.closest(".nav-dropdown")) {
-        setDropdownOpen(false);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
     window.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("click", handleClickOutside);
 
     const observerOptions = {
       threshold: 0.1,
@@ -69,15 +42,12 @@ const Dashboard = () => {
       observer.observe(el);
     });
 
-    // Auto-rotate testimonials
     const testimonialInterval = setInterval(() => {
       setActiveTestimonial((prev) => (prev + 1) % 3);
     }, 5000);
 
     return () => {
-      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("click", handleClickOutside);
       observer.disconnect();
       clearInterval(testimonialInterval);
     };
@@ -180,7 +150,6 @@ const Dashboard = () => {
 
   return (
     <div className="dashboard-wrapper">
-      {/* Cursor Follower */}
       <div
         className="cursor-follower"
         style={{
@@ -189,7 +158,6 @@ const Dashboard = () => {
         }}
       />
 
-      {/* Floating Particles Background */}
       <div className="floating-shapes">
         {[...Array(15)].map((_, i) => (
           <div
@@ -205,68 +173,9 @@ const Dashboard = () => {
         ))}
       </div>
 
-      {/* ===== NAVBAR ===== */}
-      <nav className={`navbar-astra ${scrolled ? "scrolled" : ""}`}>
-        <div className="navbar-container">
-          <div className="navbar-content">
-            <div
-              className="logo-section"
-              onClick={() => navigate("/dashboard")}
-            >
-              <img src={puslabforLogo} alt="Logo" className="logo-img" />
-              <div className="logo-text">
-                <h2>Puslabfor POLRI</h2>
-                <p>Digital Forensik Jawa Tengah</p>
-              </div>
-            </div>
+      {/* NAVBAR - GANTI DENGAN COMPONENT */}
+      <Navbar />
 
-            <ul className="nav-menu">
-              <li>
-                <button className="nav-link active">Beranda</button>
-              </li>
-              <li className="nav-dropdown">
-                <button className="nav-link" onClick={toggleDropdown}>
-                  Informasi
-                  <svg
-                    className={`dropdown-icon ${dropdownOpen ? "open" : ""}`}
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="currentColor"
-                  >
-                    <path
-                      d="M4 6l4 4 4-4"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                  </svg>
-                </button>
-                {dropdownOpen && (
-                  <div className="dropdown-menu">
-                    <button
-                      className="dropdown-item"
-                      onClick={handleNavigateToData}
-                    >
-                      <span className="dropdown-icon">📊</span>
-                      Data
-                    </button>
-                  </div>
-                )}
-              </li>
-              <li>
-                <button className="btn-logout" onClick={handleLogout}>
-                  Logout
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </nav>
-
-      {/* ===== HERO SECTION ===== */}
       <section className="hero-astra">
         <div className="hero-overlay">
           <div className="gradient-orb orb-1"></div>
@@ -294,28 +203,7 @@ const Dashboard = () => {
             </div>
 
             <h1 className="hero-title">
-              <span className="title-word" style={{ animationDelay: "0.1s" }}>
-                Mendukung
-              </span>{" "}
-              <span className="title-word" style={{ animationDelay: "0.2s" }}>
-                Penegakan
-              </span>{" "}
-              <span className="title-word" style={{ animationDelay: "0.3s" }}>
-                Hukum
-              </span>
-              <br />
-              <span className="title-word" style={{ animationDelay: "0.4s" }}>
-                dengan
-              </span>{" "}
-              <span
-                className="title-word highlight"
-                style={{ animationDelay: "0.5s" }}
-              >
-                Teknologi Forensik
-              </span>{" "}
-              <span className="title-word" style={{ animationDelay: "0.6s" }}>
-                Modern
-              </span>
+              <span className="title-word highlight">Teknologi Forensic</span>{" "}
             </h1>
 
             <p className="hero-description">
@@ -354,15 +242,10 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Statistics Bar */}
         <div className="stats-bar">
           <div className="stats-container">
             {statistics.map((stat, index) => (
-              <div
-                key={index}
-                className="stat-item"
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
+              <div key={index} className="stat-item">
                 <div className="stat-icon-wrapper">
                   <span className="stat-icon">{stat.icon}</span>
                 </div>
@@ -376,9 +259,7 @@ const Dashboard = () => {
         </div>
       </section>
 
-      {/* ===== MAIN CONTENT ===== */}
       <main className="main-content">
-        {/* Services Section */}
         <section className="services-section animate-on-scroll">
           <div className="section-header">
             <h2 className="section-title">Pusat Laboratorium Forensik</h2>
@@ -417,7 +298,6 @@ const Dashboard = () => {
             ))}
           </div>
 
-          {/* Popup Modal */}
           {hoveredService && (
             <div
               className="service-popup-overlay"
@@ -440,7 +320,6 @@ const Dashboard = () => {
                       <div className="popup-icon">⚖️</div>
                       <h3>Dasar Hukum</h3>
                     </div>
-
                     <div className="popup-body">
                       <div className="popup-section">
                         <ol className="popup-list-numbered">
@@ -449,7 +328,6 @@ const Dashboard = () => {
                           ))}
                         </ol>
                       </div>
-
                       <div className="popup-section highlight">
                         <div className="highlight-box">
                           <strong>LABFOR</strong> (Laboratorium Forensik)
@@ -457,7 +335,6 @@ const Dashboard = () => {
                           lingkup kawenangan wilayah
                         </div>
                       </div>
-
                       <div className="popup-section">
                         <h4>Pemeriksaan Laboratorium Forensik terhadap:</h4>
                         <ul className="popup-list">
@@ -465,15 +342,6 @@ const Dashboard = () => {
                             <li key={index}>{item}</li>
                           ))}
                         </ul>
-                      </div>
-
-                      <div className="popup-section">
-                        <p className="popup-text">
-                          Menjadi pendukung teknis ilmiah dalam penyidikan
-                          melalui analisis forensik, serta memberikan kontribusi
-                          dalam pelatihan dan peningkatan kapasitas penegakan
-                          hukum.
-                        </p>
                       </div>
                     </div>
                   </>
@@ -485,7 +353,6 @@ const Dashboard = () => {
                       <div className="popup-icon">💼</div>
                       <h3>Tugas</h3>
                     </div>
-
                     <div className="popup-body">
                       <div className="popup-section">
                         <h4>Tugas Pokok Puslabfor:</h4>
@@ -494,14 +361,6 @@ const Dashboard = () => {
                             <li key={index}>{item}</li>
                           ))}
                         </ul>
-                      </div>
-
-                      <div className="popup-section highlight">
-                        <div className="highlight-box">
-                          Puslabfor bertugas melaksanakan pemeriksaan
-                          laboratorium forensik untuk mendukung proses penegakan
-                          hukum dengan metode ilmiah dan standar internasional.
-                        </div>
                       </div>
                     </div>
                   </>
@@ -513,7 +372,6 @@ const Dashboard = () => {
                       <div className="popup-icon">🎯</div>
                       <h3>Fungsi</h3>
                     </div>
-
                     <div className="popup-body">
                       <div className="popup-section">
                         <h4>Fungsi Utama Puslabfor:</h4>
@@ -522,14 +380,6 @@ const Dashboard = () => {
                             <li key={index}>{item}</li>
                           ))}
                         </ul>
-                      </div>
-
-                      <div className="popup-section highlight">
-                        <div className="highlight-box">
-                          Fungsi utama adalah memastikan integritas barang bukti
-                          dan menghasilkan laporan forensik yang akurat untuk
-                          mendukung proses peradilan.
-                        </div>
                       </div>
                     </div>
                   </>
@@ -541,7 +391,6 @@ const Dashboard = () => {
                       <div className="popup-icon">👥</div>
                       <h3>Peran</h3>
                     </div>
-
                     <div className="popup-body">
                       <div className="popup-section">
                         <h4>Peran Strategis Puslabfor:</h4>
@@ -551,14 +400,6 @@ const Dashboard = () => {
                           ))}
                         </ul>
                       </div>
-
-                      <div className="popup-section highlight">
-                        <div className="highlight-box">
-                          Puslabfor memiliki peran strategis sebagai institusi
-                          pendukung penegakan hukum melalui bukti ilmiah yang
-                          dapat dipertanggungjawabkan di pengadilan.
-                        </div>
-                      </div>
                     </div>
                   </>
                 )}
@@ -567,7 +408,6 @@ const Dashboard = () => {
           )}
         </section>
 
-        {/* About Section */}
         <section className="about-section animate-on-scroll">
           <div className="about-grid">
             <div className="about-content">
@@ -587,9 +427,7 @@ const Dashboard = () => {
               <p className="about-text">
                 Selain itu, alat perekam seperti{" "}
                 <strong>DVR/NVR, video dan audio recorder</strong>
-                juga termasuk dalam kategori barang bukti elektronik yang harus
-                ditangani secara forensik untuk menjaga integritas data dan
-                mendukung proses pembuktian hukum.
+                juga termasuk dalam kategori barang bukti elektronik.
               </p>
               <a
                 href="https://www.polri.go.id"
@@ -633,7 +471,6 @@ const Dashboard = () => {
           </div>
         </section>
 
-        {/* Testimonials Section */}
         <section className="testimonials-section animate-on-scroll">
           <div className="section-header center">
             <h2 className="section-title">Apa Kata Mereka</h2>
@@ -677,7 +514,6 @@ const Dashboard = () => {
           </div>
         </section>
 
-        {/* Contact Section */}
         <section className="contact-section animate-on-scroll">
           <div className="contact-grid">
             <div className="contact-card">
@@ -758,7 +594,6 @@ const Dashboard = () => {
         </section>
       </main>
 
-      {/* ===== FOOTER ===== */}
       <footer className="footer-astra">
         <div className="footer-container">
           <div className="footer-content">

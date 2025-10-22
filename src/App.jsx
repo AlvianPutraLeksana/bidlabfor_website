@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./page/Login";
 import Dashboard from "./page/Dashboard";
 import Data from "./page/Data";
+import AgendaPerkara from "./page/AgendaPerkara";
 
 function App() {
   const token = localStorage.getItem("token");
@@ -19,6 +20,10 @@ function App() {
       <Route
         path="/data"
         element={token ? <Data /> : <Navigate to="/" replace />}
+      />
+      <Route
+        path="/agenda-perkara"
+        element={token ? <AgendaPerkara /> : <Navigate to="/" replace />}
       />
     </Routes>
   );
