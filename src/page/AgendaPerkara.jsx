@@ -1,10 +1,20 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import puslabforLogo from "../assets/PusLabFor.png";
 import "./AgendaPerkara.css";
 
 const AgendaPerkara = () => {
   const navigate = useNavigate();
+
+  // ⚠️ GANTI URL NGROK SESUAI DENGAN BACKEND ANDA
+  const API_BASE_URL = "https://2f48f1116f76.ngrok-free.app";
+
+  // Setup axios defaults
+  axios.defaults.headers.common["ngrok-skip-browser-warning"] = "69420";
+  axios.defaults.headers.common["Accept"] = "application/json";
+  axios.defaults.headers.common["Content-Type"] = "application/json";
+
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [selectedCase, setSelectedCase] = useState(null);
   const [tableData, setTableData] = useState([]);
@@ -34,22 +44,24 @@ const AgendaPerkara = () => {
     no_lab: "",
     no_bb: "",
     kasus: "",
-    tersangka_baket: "",
+    tersangka_saksi: "",
     no_laporan_polisi: "",
     tanggal_lp: "",
     asal_kesatuan: "",
     terima_berkas_tanggal_masuk_subbid: "",
     selesai_sesuai_bap: "",
-    anja_kembali: "",
+    arsip_kembali: "",
     jumlah_bb: "",
-    jumlah_bb_forkom: "",
+    jenis_bb: "",
+    total: "",
+    jumlah_bb_renmin: "",
     keterangan: "",
     status_kasus: "In Progress",
   });
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState(null);
 
-  // Fetch data from API
+  // Fetch data from API on component mount
   useEffect(() => {
     fetchAgendaPerkara();
   }, []);
@@ -59,6 +71,7 @@ const AgendaPerkara = () => {
     applyFilters();
   }, [tableData, searchQuery, filterStatus, filterPriority]);
 
+  // ✅ FETCH DATA DARI API DENGAN AXIOS
   const fetchAgendaPerkara = async () => {
     try {
       setLoading(true);
@@ -69,36 +82,17 @@ const AgendaPerkara = () => {
         throw new Error("Token tidak ditemukan. Silakan login kembali.");
       }
 
-      const response = await fetch(
-        "https://08221d829988.ngrok-free.app/api/agenda-perkara",
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
-        }
-      );
+      const response = await axios.get(`${API_BASE_URL}/api/agenda-perkara`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-      if (response.status === 401) {
-        localStorage.removeItem("token");
-        window.location.href = "/";
-        throw new Error("Sesi expired. Silakan login kembali.");
-      }
+      const result = response.data;
+      console.log("📥 API Response:", result);
 
-      if (!response.ok) {
-        throw new Error(
-          `HTTP Error: ${response.status} - ${response.statusText}`
-        );
-      }
-
-      const result = await response.json();
-      console.log("API Response:", result);
-
+      // Handle berbagai format response
       let dataArray = [];
-
-      // Handle berbagai format response dari API
       if (Array.isArray(result)) {
         dataArray = result;
       } else if (result.data && Array.isArray(result.data)) {
@@ -111,21 +105,21 @@ const AgendaPerkara = () => {
       } else if (typeof result === "object" && result !== null) {
         dataArray = [result];
       } else {
-        console.warn("Format data tidak dikenali:", result);
+        console.warn("⚠️ Format data tidak dikenali:", result);
         throw new Error("Format data dari API tidak valid");
       }
 
       if (dataArray.length === 0) {
-        console.log("Data kosong dari API");
+        console.log("ℹ️ Data kosong dari API");
         setTableData([]);
         setLoading(false);
         return;
       }
 
-      // Transform data dari API ke format tabel
+      // Transform data untuk tampilan tabel
       const transformedData = dataArray.map((item, index) => ({
         id: item.no || item.no_lab || item.id || `N/A-${index}`,
-        jenis: item.kasus || item.jenis_pemeriksaan || "Demo / Perusakan",
+        jenis: item.kasus || item.jenis_pemeriksaan || "N/A",
         tanggal: formatDate(
           item.tanggal_lp ||
             item.terima_berkas_tanggal_masuk_subbid ||
@@ -136,61 +130,46 @@ const AgendaPerkara = () => {
           item.status_kasus === "In Progress" || item.status === "PROSES"
             ? "PROSES"
             : "SELESAI",
-        petugas:
-          item.asal_kesatuan ||
-          item.asal_surat ||
-          item.petugas ||
-          "Ditreskrim Polda Jateng",
+        petugas: item.asal_kesatuan || item.asal_surat || item.petugas || "N/A",
         priority: determinePriority(item.kasus || item.jenis_pemeriksaan),
         fullData: item,
       }));
 
-      console.log("Transformed Data:", transformedData);
+      console.log("✅ Transformed Data:", transformedData);
       setTableData(transformedData);
       setLoading(false);
     } catch (err) {
-      console.error("Error fetching agenda perkara:", err);
-      setError(err.message);
-      setLoading(false);
+      console.error("❌ Error fetching agenda perkara:", err);
 
-      // Hanya load dummy data jika bukan error autentikasi
-      if (!err.message.includes("login") && !err.message.includes("Token")) {
-        loadDummyData();
+      if (err.response) {
+        // Server responded with error
+        if (err.response.status === 401) {
+          localStorage.removeItem("token");
+          window.location.href = "/";
+          setError("Sesi expired. Silakan login kembali.");
+        } else {
+          setError(
+            `Error ${err.response.status}: ${
+              err.response.data?.message || err.message
+            }`
+          );
+        }
+      } else if (err.request) {
+        // Request made but no response
+        setError(
+          "Tidak dapat terhubung ke server. Periksa koneksi internet atau URL ngrok."
+        );
+      } else {
+        // Something else happened
+        setError(err.message);
       }
+
+      setTableData([]);
+      setLoading(false);
     }
   };
 
-  const loadDummyData = () => {
-    const dummyData = [
-      {
-        id: "003/LABFOR/X/2025",
-        jenis: "Demo / Perusakan",
-        tanggal: "27 Sep 2025",
-        status: "SELESAI",
-        petugas: "Ditreskrim Polda Jateng",
-        priority: "HIGH",
-      },
-      {
-        id: "002/LABFOR/X/2025",
-        jenis: "Demo / Perusakan",
-        tanggal: "27 Sep 2025",
-        status: "PROSES",
-        petugas: "Ditreskrimsus Polda Jateng",
-        priority: "HIGH",
-      },
-      {
-        id: "001/LABFOR/X/2025",
-        jenis: "Demo / Perusakan",
-        tanggal: "27 Sep 2025",
-        status: "PROSES",
-        petugas: "Ditreskrimsus Polda Jateng",
-        priority: "HIGH",
-      },
-    ];
-
-    setTableData(dummyData);
-  };
-
+  // ✅ APPLY FILTERS
   const applyFilters = () => {
     let filtered = [...tableData];
 
@@ -214,6 +193,7 @@ const AgendaPerkara = () => {
     setFilteredData(filtered);
   };
 
+  // ✅ EXPORT FUNCTIONS
   const handleExport = (format) => {
     const dataToExport = filteredData.length > 0 ? filteredData : tableData;
 
@@ -229,12 +209,27 @@ const AgendaPerkara = () => {
 
   const exportToExcel = (data) => {
     const headers = [
-      "No. Kasus",
-      "Jenis Pemeriksaan",
-      "Tanggal",
-      "Status",
-      "Petugas",
-      "Prioritas",
+      "no",
+      "bulan",
+      "asal_surat",
+      "no_surat_permintaan",
+      "tanggal_surat_permintaan",
+      "no_lab",
+      "no_bb",
+      "kasus",
+      "tersangka_saksi",
+      "no_laporan_polisi",
+      "tanggal_lp",
+      "asal_kesatuan",
+      "terima_berkas_tanggal_masuk_subbid",
+      "selesai_sesuai_bap",
+      "arsip_kembali",
+      "jumlah_bb",
+      "jenis_bb",
+      "total",
+      "jumlah_bb_renmin",
+      "keterangan",
+      "status_kasus",
     ];
     const csvContent = [
       headers.join(","),
@@ -268,330 +263,271 @@ const AgendaPerkara = () => {
   };
 
   const exportToPDF = (caseData) => {
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="UTF-8">
-        <title>Kasus ${caseData.fullData?.kasus || caseData.jenis}</title>
-        <style>
-          body { 
-            font-family: Arial, sans-serif; 
-            padding: 40px;
-            background: #f5f5f5;
-          }
-          .container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            padding: 30px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
-          }
-          .header { 
-            text-align: center; 
-            margin-bottom: 30px;
-            padding-bottom: 20px;
-            border-bottom: 3px solid #333;
-          }
-          .header h1 { 
-            color: #333; 
-            margin: 10px 0;
-            font-size: 24px;
-            font-weight: bold;
-          }
-          .header p { 
-            color: #666; 
-            margin: 5px 0;
-            font-size: 12px;
-          }
-          .section {
-            margin: 20px 0;
-          }
-          .section-title {
-            background: #e0e0e0;
-            padding: 8px 12px;
-            font-weight: bold;
-            font-size: 14px;
-            margin-bottom: 15px;
-          }
-          .field-row {
-            display: flex;
-            margin-bottom: 12px;
-            align-items: flex-start;
-          }
-          .field-label {
-            width: 200px;
-            font-weight: 600;
-            color: #333;
-            font-size: 13px;
-            padding-right: 10px;
-          }
-          .field-separator {
-            width: 20px;
-            text-align: center;
-            font-weight: bold;
-          }
-          .field-value {
-            flex: 1;
-            color: #555;
-            font-size: 13px;
-            border-bottom: 1px solid #ddd;
-            padding-bottom: 3px;
-          }
-          .bb-list {
-            margin-top: 10px;
-          }
-          .bb-item {
-            display: flex;
-            margin-bottom: 8px;
-            font-size: 13px;
-          }
-          .bb-label {
-            width: 120px;
-            font-weight: 500;
-          }
-          .footer { 
-            margin-top: 40px; 
-            text-align: center; 
-            color: #666; 
-            font-size: 11px;
-            padding-top: 20px;
-            border-top: 2px solid #ddd;
-          }
-          @media print {
-            body { padding: 0; background: white; }
-            .container { box-shadow: none; }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <h1>Kasus Narkotika ${
-              caseData.fullData?.kasus || caseData.jenis
-            }</h1>
-            <p>Input Kasus</p>
-          </div>
-          
-          <div class="section">
-            <div class="field-row">
-              <div class="field-label">No</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${caseData.fullData?.no || "-"}</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Bulan</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${caseData.fullData?.bulan || "-"}</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Asal Surat</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.asal_surat || caseData.petugas
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">No Surat Permintaan</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.no_surat_permintaan || "-"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Tanggal Surat Permintaan</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.tanggal_surat_permintaan
-                  ? new Date(
-                      caseData.fullData.tanggal_surat_permintaan
-                    ).toLocaleDateString("id-ID")
-                  : "-"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">No Lab</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.no_lab || caseData.id
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">No BB</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${caseData.fullData?.no_bb || "-"}</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Kasus</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.kasus || caseData.jenis
-              }</div>
-            </div>
-          </div>
+    const htmlContent = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Kasus ${caseData.fullData?.kasus || caseData.jenis}</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      padding: 40px;
+      background: #f5f5f5;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .header { 
+      text-align: center; 
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 3px solid #333;
+    }
+    .header h1 { 
+      color: #333; 
+      margin: 10px 0;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .header p { 
+      color: #666; 
+      margin: 5px 0;
+      font-size: 12px;
+    }
+    .section {
+      margin: 20px 0;
+    }
+    .section-title {
+      background: #e0e0e0;
+      padding: 8px 12px;
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
+    .field-row {
+      display: flex;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+    .field-label {
+      width: 200px;
+      font-weight: 600;
+      color: #333;
+      font-size: 13px;
+      padding-right: 10px;
+    }
+    .field-separator {
+      width: 20px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .field-value {
+      flex: 1;
+      color: #555;
+      font-size: 13px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 3px;
+    }
+    .bb-list {
+      margin-top: 10px;
+    }
+    .bb-item {
+      display: flex;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .bb-label {
+      width: 120px;
+      font-weight: 500;
+    }
+    .footer { 
+      margin-top: 40px; 
+      text-align: center; 
+      color: #666; 
+      font-size: 11px;
+      padding-top: 20px;
+      border-top: 2px solid #ddd;
+    }
+    @media print {
+      body { padding: 0; background: white; }
+      .container { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Kasus ${caseData.fullData?.kasus || caseData.jenis}</h1>
+      <p>Detail Agenda Perkara</p>
+    </div>
+    
+    <div class="section">
+      <div class="field-row">
+        <div class="field-label">No</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.fullData?.no || "-"}</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Bulan</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.fullData?.bulan || "-"}</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Asal Surat</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.asal_surat || caseData.petugas
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">No Surat Permintaan</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.no_surat_permintaan || "-"
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Tanggal Surat Permintaan</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.tanggal_surat_permintaan
+            ? new Date(
+                caseData.fullData.tanggal_surat_permintaan
+              ).toLocaleDateString("id-ID")
+            : "-"
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">No Lab</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.no_lab || caseData.id
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">No BB</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.fullData?.no_bb || "-"}</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Kasus</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.kasus || caseData.jenis
+        }</div>
+      </div>
+    </div>
 
-          <div class="section">
-            <div class="field-row">
-              <div class="field-label">Tersangka / Baket</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.tersangka_baket || "-"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">NO. Laporan POLISI</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.no_laporan_polisi || "-"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Tanggal LP</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.tanggal_lp
-                  ? new Date(caseData.fullData.tanggal_lp).toLocaleDateString(
-                      "id-ID"
-                    )
-                  : caseData.tanggal
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Asal Kesatuan</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.asal_kesatuan || caseData.petugas
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Terima berkas Tanggal masuk SUBBID</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.terima_berkas_tanggal_masuk_subbid
-                  ? new Date(
-                      caseData.fullData.terima_berkas_tanggal_masuk_subbid
-                    ).toLocaleDateString("id-ID")
-                  : "-"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Selesai sesuai BAP</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.selesai_sesuai_bap || "-"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Anja Kembali</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.anja_kembali || "-"
-              }</div>
-            </div>
-          </div>
+    <div class="section">
+      <div class="field-row">
+        <div class="field-label">Tersangka / Saksi</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.tersangka_saksi || "-"
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">NO. Laporan POLISI</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.no_laporan_polisi || "-"
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Tanggal LP</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.tanggal_lp
+            ? new Date(caseData.fullData.tanggal_lp).toLocaleDateString("id-ID")
+            : caseData.tanggal
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Asal Kesatuan</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.asal_kesatuan || caseData.petugas
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Terima berkas Tanggal masuk SUBBID</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.terima_berkas_tanggal_masuk_subbid
+            ? new Date(
+                caseData.fullData.terima_berkas_tanggal_masuk_subbid
+              ).toLocaleDateString("id-ID")
+            : "-"
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Selesai sesuai BAP</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.selesai_sesuai_bap || "-"
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Arsip Kembali</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.arsip_kembali || "-"
+        }</div>
+      </div>
+    </div>
 
-          <div class="section">
-            <div class="section-title">Jumlah BB</div>
-            <div class="bb-list">
-              <div class="bb-item">
-                <div class="bb-label">Handphone:</div>
-                <div>${caseData.fullData?.jumlah_bb || "0"}</div>
-              </div>
-              <div class="bb-item">
-                <div class="bb-label">Simcard:</div>
-                <div>-</div>
-              </div>
-              <div class="bb-item">
-                <div class="bb-label">Memory Ext:</div>
-                <div>-</div>
-              </div>
-              <div class="bb-item">
-                <div class="bb-label">Flash Drive:</div>
-                <div>-</div>
-              </div>
-              <div class="bb-item">
-                <div class="bb-label">HDD/SSD:</div>
-                <div>-</div>
-              </div>
-              <div class="bb-item">
-                <div class="bb-label">DVD/RW:</div>
-                <div>-</div>
-              </div>
-              <div class="bb-item">
-                <div class="bb-label">PC/Laptop:</div>
-                <div>-</div>
-              </div>
-              <div class="bb-item">
-                <div class="bb-label">CD/DVD:</div>
-                <div>-</div>
-              </div>
-              <div class="bb-item">
-                <div class="bb-label">Lainnya:</div>
-                <div>-</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Jenis BB</div>
-            <div class="field-row">
-              <div class="field-label">Total</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.jumlah_bb || "0"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Jumlah BB Forkom</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.jumlah_bb_forkom || "0"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Keterangan</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${
-                caseData.fullData?.keterangan || "-"
-              }</div>
-            </div>
-            
-            <div class="field-row">
-              <div class="field-label">Status Kasus</div>
-              <div class="field-separator">:</div>
-              <div class="field-value">${caseData.status}</div>
-            </div>
-          </div>
-
-          <div class="footer">
-            <p>© 2025 Puslabfor POLRI - Bidang Laboratorium Digital Forensik</p>
-            <p>Dicetak pada: ${new Date().toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}</p>
-          </div>
+    <div class="section">
+      <div class="section-title">Jumlah BB</div>
+      <div class="bb-list">
+        <div class="bb-item">
+          <div class="bb-label">Jumlah BB:</div>
+          <div>${caseData.fullData?.jumlah_bb || "0"}</div>
         </div>
-      </body>
-      </html>
-    `;
+        <div class="bb-item">
+          <div class="bb-label">Jenis BB:</div>
+          <div>${caseData.fullData?.jenis_bb || "-"}</div>
+        </div>
+        <div class="bb-item">
+          <div class="bb-label">Total:</div>
+          <div>${caseData.fullData?.total || "0"}</div>
+        </div>
+        <div class="bb-item">
+          <div class="bb-label">BB Renmin:</div>
+          <div>${caseData.fullData?.jumlah_bb_renmin || "0"}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="field-row">
+        <div class="field-label">Keterangan</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.fullData?.keterangan || "-"}</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Status Kasus</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.status}</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>© 2025 Puslabfor POLRI - Bidang Laboratorium Digital Forensik</p>
+      <p>Dicetak pada: ${new Date().toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })}</p>
+    </div>
+  </div>
+</body>
+</html>`;
 
     const printWindow = window.open("", "", "height=900,width=800");
     printWindow.document.write(htmlContent);
@@ -603,6 +539,7 @@ const AgendaPerkara = () => {
     }, 500);
   };
 
+  // ✅ HELPER FUNCTIONS
   const formatDate = (dateString) => {
     if (!dateString) return "-";
     const date = new Date(dateString);
@@ -639,6 +576,7 @@ const AgendaPerkara = () => {
     setShowFilterMenu(false);
   };
 
+  // ✅ FORM HANDLERS
   const handleFormChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -657,21 +595,24 @@ const AgendaPerkara = () => {
       no_lab: "",
       no_bb: "",
       kasus: "",
-      tersangka_baket: "",
+      tersangka_saksi: "",
       no_laporan_polisi: "",
       tanggal_lp: "",
       asal_kesatuan: "",
       terima_berkas_tanggal_masuk_subbid: "",
       selesai_sesuai_bap: "",
-      anja_kembali: "",
+      arsip_kembali: "",
       jumlah_bb: "",
-      jumlah_bb_forkom: "",
+      jenis_bb: "",
+      total: "",
+      jumlah_bb_renmin: "",
       keterangan: "",
       status_kasus: "In Progress",
     });
     setSubmitError(null);
   };
 
+  // ✅ SUBMIT FORM DENGAN AXIOS
   const handleSubmitForm = async (e) => {
     e.preventDefault();
     setSubmitLoading(true);
@@ -684,43 +625,79 @@ const AgendaPerkara = () => {
         throw new Error("Token tidak ditemukan. Silakan login kembali.");
       }
 
-      const response = await fetch(
-        "https://08221d829988.ngrok-free.app/api/agenda-perkara",
+      console.log("📤 Mengirim data:", formData);
+
+      const response = await axios.post(
+        `${API_BASE_URL}/api/agenda-perkara`,
+        formData,
         {
-          method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-            "ngrok-skip-browser-warning": "true",
           },
-          body: JSON.stringify(formData),
         }
       );
 
-      if (response.status === 401) {
-        localStorage.removeItem("token");
-        window.location.href = "/";
-        throw new Error("Sesi expired. Silakan login kembali.");
-      }
+      const result = response.data;
+      console.log("✅ Response dari server:", result);
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP Error: ${response.status}`);
-      }
+      const responseData = result.data || result.agenda_perkara || result;
 
-      const result = await response.json();
-      console.log("Data berhasil ditambahkan:", result);
+      const newTableData = {
+        id: responseData.no_lab || formData.no_lab || `TEMP-${Date.now()}`,
+        jenis: responseData.kasus || formData.kasus,
+        tanggal: formatDate(responseData.tanggal_lp || formData.tanggal_lp),
+        status: formData.status_kasus === "In Progress" ? "PROSES" : "SELESAI",
+        petugas:
+          responseData.asal_kesatuan ||
+          formData.asal_kesatuan ||
+          formData.asal_surat,
+        priority: determinePriority(formData.kasus),
+        fullData: responseData,
+      };
 
-      // Success: Close modal, reset form, refresh data
+      console.log("📊 Data baru yang akan ditambahkan ke tabel:", newTableData);
+
+      setTableData((prevData) => {
+        const updatedData = [newTableData, ...prevData];
+        console.log("📋 Total data setelah update:", updatedData.length);
+        return updatedData;
+      });
+
       setShowAddModal(false);
       resetForm();
-      await fetchAgendaPerkara(); // Refresh table
 
-      // Show success notification (optional)
-      alert("Data berhasil ditambahkan!");
+      alert("✅ Data berhasil ditambahkan!");
+
+      setTimeout(async () => {
+        console.log("🔄 Melakukan refresh data dari server...");
+        await fetchAgendaPerkara();
+      }, 1000);
     } catch (err) {
-      console.error("Error submitting form:", err);
-      setSubmitError(err.message);
+      console.error("❌ Error submitting form:", err);
+
+      if (err.response) {
+        // Server responded with error
+        if (err.response.status === 401) {
+          localStorage.removeItem("token");
+          window.location.href = "/";
+          setSubmitError("Sesi expired. Silakan login kembali.");
+        } else if (err.response.status === 422) {
+          // Validation error
+          const errors = err.response.data.errors;
+          const errorMessages = Object.values(errors).flat().join(", ");
+          setSubmitError(`Validasi gagal: ${errorMessages}`);
+        } else {
+          setSubmitError(
+            err.response.data?.message || `Error ${err.response.status}`
+          );
+        }
+      } else if (err.request) {
+        setSubmitError(
+          "Tidak dapat terhubung ke server. Periksa koneksi internet atau URL ngrok."
+        );
+      } else {
+        setSubmitError(err.message);
+      }
     } finally {
       setSubmitLoading(false);
     }
@@ -740,6 +717,7 @@ const AgendaPerkara = () => {
     setDropdownOpen(!dropdownOpen);
   };
 
+  // ✅ EVENT LISTENERS
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
@@ -782,32 +760,30 @@ const AgendaPerkara = () => {
 
   return (
     <div className="agenda-wrapper">
-      {/* Cursor Follower */}
       <div
         className="cursor-follower"
         style={{
-          left: `${mousePosition.x}px`,
-          top: `${mousePosition.y}px`,
+          left: mousePosition.x + "px",
+          top: mousePosition.y + "px",
         }}
       />
 
-      {/* Floating Shapes Background */}
       <div className="floating-shapes">
         {[...Array(10)].map((_, i) => (
           <div
             key={i}
             className="shape"
             style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 10}s`,
-              animationDuration: `${15 + Math.random() * 10}s`,
+              left: Math.random() * 100 + "%",
+              top: Math.random() * 100 + "%",
+              animationDelay: Math.random() * 10 + "s",
+              animationDuration: 15 + Math.random() * 10 + "s",
             }}
           />
         ))}
       </div>
 
-      {/* ===== NAVBAR ===== */}
+      {/* NAVBAR */}
       <nav className={`navbar-agenda ${scrolled ? "scrolled" : ""}`}>
         <div className="navbar-container">
           <div className="navbar-content">
@@ -880,7 +856,7 @@ const AgendaPerkara = () => {
         </div>
       </nav>
 
-      {/* ===== MAIN CONTENT ===== */}
+      {/* MAIN CONTENT */}
       <main className="agenda-content">
         <div className="agenda-header">
           <div className="header-left">
@@ -891,11 +867,10 @@ const AgendaPerkara = () => {
           </div>
         </div>
 
-        {/* Data Table Section */}
         <div className="table-container">
           <div className="table-header">
             <div className="header-actions">
-              {/* Search Box */}
+              {/* SEARCH BOX */}
               <div className="search-box">
                 <svg
                   width="20"
@@ -926,7 +901,7 @@ const AgendaPerkara = () => {
                 )}
               </div>
 
-              {/* Filter Button */}
+              {/* FILTER DROPDOWN */}
               <div className="filter-dropdown">
                 <button
                   className="btn-filter"
@@ -990,7 +965,7 @@ const AgendaPerkara = () => {
                 )}
               </div>
 
-              {/* Export Button */}
+              {/* EXPORT DROPDOWN */}
               <div className="export-dropdown">
                 <button
                   className="btn-export"
@@ -1023,23 +998,11 @@ const AgendaPerkara = () => {
                         <div className="export-desc">Export semua data</div>
                       </div>
                     </button>
-                    <div
-                      style={{
-                        padding: "0.75rem 1rem",
-                        fontSize: "0.75rem",
-                        color: "#94a3b8",
-                        fontStyle: "italic",
-                        textAlign: "center",
-                        borderTop: "1px solid rgba(59, 130, 246, 0.2)",
-                      }}
-                    >
-                      💡 Export PDF per kasus tersedia di tombol Detail
-                    </div>
                   </div>
                 )}
               </div>
 
-              {/* Add Data Button */}
+              {/* ADD DATA BUTTON */}
               <button
                 className="btn-add-data"
                 onClick={() => setShowAddModal(true)}
@@ -1059,7 +1022,7 @@ const AgendaPerkara = () => {
                 Add Data
               </button>
 
-              {/* Refresh Button */}
+              {/* REFRESH BUTTON */}
               <button className="btn-refresh" onClick={fetchAgendaPerkara}>
                 <svg
                   width="20"
@@ -1077,7 +1040,7 @@ const AgendaPerkara = () => {
             </div>
           </div>
 
-          {/* Filter Info */}
+          {/* FILTER INFO */}
           {(searchQuery ||
             filterStatus !== "all" ||
             filterPriority !== "all") && (
@@ -1091,16 +1054,16 @@ const AgendaPerkara = () => {
             </div>
           )}
 
-          {/* Table */}
+          {/* LOADING STATE */}
           {loading ? (
             <div className="loading-state">
               <div className="spinner"></div>
-              <p>Memuat data...</p>
+              <p>Memuat data dari API...</p>
             </div>
           ) : error ? (
             <div className="error-state">
               <span className="error-icon">❌</span>
-              <h4>Gagal Memuat Data</h4>
+              <h4>Gagal Memuat Data dari API</h4>
               <p className="error-message">{error}</p>
               <button className="btn-retry" onClick={fetchAgendaPerkara}>
                 Coba Lagi
@@ -1109,10 +1072,20 @@ const AgendaPerkara = () => {
           ) : displayData.length === 0 ? (
             <div className="empty-state">
               <span className="empty-icon">📂</span>
-              <p>Tidak ada data yang cocok dengan filter</p>
-              <button className="btn-clear-all" onClick={handleClearFilters}>
-                Hapus filter
-              </button>
+              <p>
+                {searchQuery ||
+                filterStatus !== "all" ||
+                filterPriority !== "all"
+                  ? "Tidak ada data yang cocok dengan filter"
+                  : "Belum ada data agenda perkara"}
+              </p>
+              {(searchQuery ||
+                filterStatus !== "all" ||
+                filterPriority !== "all") && (
+                <button className="btn-clear-all" onClick={handleClearFilters}>
+                  Hapus filter
+                </button>
+              )}
             </div>
           ) : (
             <div className="table-wrapper">
@@ -1185,7 +1158,7 @@ const AgendaPerkara = () => {
         </div>
       </main>
 
-      {/* Case Detail Modal */}
+      {/* MODAL DETAIL CASE */}
       {selectedCase && (
         <div className="modal-overlay" onClick={() => setSelectedCase(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
@@ -1233,7 +1206,6 @@ const AgendaPerkara = () => {
                 </span>
               </div>
 
-              {/* Export PDF Button */}
               <div
                 style={{
                   marginTop: "2rem",
@@ -1293,7 +1265,7 @@ const AgendaPerkara = () => {
         </div>
       )}
 
-      {/* Add Data Modal */}
+      {/* MODAL ADD DATA */}
       {showAddModal && (
         <div className="modal-overlay" onClick={handleCloseModal}>
           <div
@@ -1324,87 +1296,92 @@ const AgendaPerkara = () => {
               <form className="add-form" onSubmit={handleSubmitForm}>
                 <div className="form-row">
                   <div className="form-group">
-                    <label>No</label>
+                    <label>No *</label>
                     <input
                       type="text"
                       name="no"
                       value={formData.no}
                       onChange={handleFormChange}
-                      placeholder="Contoh: 1"
+                      placeholder="Contoh: 002/LABFOR/X/2025"
                       required
                     />
                   </div>
                   <div className="form-group">
-                    <label>Bulan</label>
+                    <label>Bulan *</label>
                     <input
                       type="text"
                       name="bulan"
                       value={formData.bulan}
                       onChange={handleFormChange}
-                      placeholder="Contoh: Januari"
+                      placeholder="Contoh: September"
+                      required
                     />
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Asal Surat</label>
+                    <label>Asal Surat *</label>
                     <input
                       type="text"
                       name="asal_surat"
                       value={formData.asal_surat}
                       onChange={handleFormChange}
-                      placeholder="Contoh: Ditreskrim Polda Jateng"
+                      placeholder="Contoh: Satreskrim Polresta Semarang"
                       required
                     />
                   </div>
                   <div className="form-group">
-                    <label>No Surat Permintaan</label>
+                    <label>No Surat Permintaan *</label>
                     <input
                       type="text"
                       name="no_surat_permintaan"
                       value={formData.no_surat_permintaan}
                       onChange={handleFormChange}
-                      placeholder="Contoh: SP/001/2025"
+                      placeholder="Contoh: B/232/X/2025/Reskrim"
+                      required
                     />
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Tanggal Surat Permintaan</label>
+                    <label>Tanggal Surat Permintaan *</label>
                     <input
                       type="date"
                       name="tanggal_surat_permintaan"
                       value={formData.tanggal_surat_permintaan}
                       onChange={handleFormChange}
+                      required
                     />
                   </div>
                   <div className="form-group">
-                    <label>No Lab</label>
+                    <label>No Lab *</label>
                     <input
                       type="text"
                       name="no_lab"
                       value={formData.no_lab}
                       onChange={handleFormChange}
-                      placeholder="Contoh: LAB/001/2025"
+                      placeholder="Contoh: 2091/FKF/2025"
+                      required
                     />
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>No BB</label>
+                    <label>No BB *</label>
                     <input
                       type="text"
                       name="no_bb"
                       value={formData.no_bb}
                       onChange={handleFormChange}
-                      placeholder="Contoh: BB/001/2025"
+                      placeholder="Contoh: BB-00888/2025/FKF"
+                      required
                     />
                   </div>
                   <div className="form-group">
-                    <label>Kasus</label>
+                    <label>Kasus *</label>
                     <input
                       type="text"
                       name="kasus"
@@ -1418,30 +1395,32 @@ const AgendaPerkara = () => {
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Tersangka / Baket</label>
+                    <label>Tersangka / Saksi *</label>
                     <input
                       type="text"
-                      name="tersangka_baket"
-                      value={formData.tersangka_baket}
+                      name="tersangka_saksi"
+                      value={formData.tersangka_saksi}
                       onChange={handleFormChange}
-                      placeholder="Nama tersangka"
+                      placeholder="Contoh: Budi"
+                      required
                     />
                   </div>
                   <div className="form-group">
-                    <label>No Laporan Polisi</label>
+                    <label>No Laporan Polisi *</label>
                     <input
                       type="text"
                       name="no_laporan_polisi"
                       value={formData.no_laporan_polisi}
                       onChange={handleFormChange}
-                      placeholder="Contoh: LP/001/2025"
+                      placeholder="Contoh: LP/A/25/IX/2025/SPKT-DIT"
+                      required
                     />
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Tanggal LP</label>
+                    <label>Tanggal LP *</label>
                     <input
                       type="date"
                       name="tanggal_lp"
@@ -1451,95 +1430,126 @@ const AgendaPerkara = () => {
                     />
                   </div>
                   <div className="form-group">
-                    <label>Asal Kesatuan</label>
+                    <label>Asal Kesatuan *</label>
                     <input
                       type="text"
                       name="asal_kesatuan"
                       value={formData.asal_kesatuan}
                       onChange={handleFormChange}
-                      placeholder="Contoh: Polres Semarang"
+                      placeholder="Contoh: Ditreskrim Polda Jateng"
+                      required
                     />
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Tanggal Masuk Subbid</label>
+                    <label>Tanggal Masuk Subbid *</label>
                     <input
                       type="date"
                       name="terima_berkas_tanggal_masuk_subbid"
                       value={formData.terima_berkas_tanggal_masuk_subbid}
                       onChange={handleFormChange}
+                      required
                     />
                   </div>
                   <div className="form-group">
-                    <label>Selesai Sesuai BAP</label>
+                    <label>Selesai Sesuai BAP *</label>
                     <input
-                      type="text"
+                      type="date"
                       name="selesai_sesuai_bap"
                       value={formData.selesai_sesuai_bap}
                       onChange={handleFormChange}
-                      placeholder="Ya / Tidak"
+                      required
                     />
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Anja Kembali</label>
+                    <label>Arsip Kembali *</label>
                     <input
-                      type="text"
-                      name="anja_kembali"
-                      value={formData.anja_kembali}
+                      type="date"
+                      name="arsip_kembali"
+                      value={formData.arsip_kembali}
                       onChange={handleFormChange}
-                      placeholder="Keterangan anja kembali"
+                      required
                     />
                   </div>
                   <div className="form-group">
-                    <label>Jumlah BB</label>
+                    <label>Jumlah BB *</label>
                     <input
-                      type="number"
+                      type="text"
                       name="jumlah_bb"
                       value={formData.jumlah_bb}
                       onChange={handleFormChange}
-                      placeholder="Contoh: 5"
+                      placeholder="Contoh: 2 Hp, 2 Sim, 2 Memo-Ext"
+                      required
                     />
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Jumlah BB Forkom</label>
+                    <label>Jenis BB *</label>
                     <input
-                      type="number"
-                      name="jumlah_bb_forkom"
-                      value={formData.jumlah_bb_forkom}
+                      type="text"
+                      name="jenis_bb"
+                      value={formData.jenis_bb}
                       onChange={handleFormChange}
-                      placeholder="Contoh: 3"
+                      placeholder="Contoh: Elektronik"
+                      required
                     />
                   </div>
                   <div className="form-group">
-                    <label>Status Kasus</label>
+                    <label>Total *</label>
+                    <input
+                      type="number"
+                      name="total"
+                      value={formData.total}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: 1"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Jumlah BB Renmin *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb_renmin"
+                      value={formData.jumlah_bb_renmin}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: 1"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Status Kasus *</label>
                     <select
                       name="status_kasus"
                       value={formData.status_kasus}
                       onChange={handleFormChange}
+                      required
                     >
                       <option value="In Progress">In Progress</option>
-                      <option value="Selesai">Selesai</option>
+                      <option value="Complete">Complete</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="form-row">
                   <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                    <label>Keterangan</label>
+                    <label>Keterangan *</label>
                     <textarea
                       name="keterangan"
                       value={formData.keterangan}
                       onChange={handleFormChange}
-                      placeholder="Keterangan tambahan..."
+                      placeholder="Contoh: Ditemukan Informasi"
                       rows="3"
+                      required
                       style={{
                         width: "100%",
                         padding: "0.75rem 1rem",
@@ -1577,7 +1587,7 @@ const AgendaPerkara = () => {
         </div>
       )}
 
-      {/* ===== FOOTER ===== */}
+      {/* FOOTER */}
       <footer className="footer-agenda">
         <div className="footer-container">
           <div className="footer-content">
