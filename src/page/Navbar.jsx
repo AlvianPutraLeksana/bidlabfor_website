@@ -3,11 +3,19 @@ import { useNavigate, useLocation } from "react-router-dom";
 import puslabforLogo from "../assets/PusLabFor.png";
 import "./Dashboard.css";
 
+const taglines = [
+  "Digital Forensic",
+  "Jawa Tengah",
+  "POLDA Jateng",
+];
+
 const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [currentTagline, setCurrentTagline] = useState(0);
+  const [fade, setFade] = useState(true);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -48,6 +56,17 @@ const Navbar = () => {
     };
   }, []);
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setFade(false);
+      setTimeout(() => {
+        setCurrentTagline((prev) => (prev + 1) % taglines.length);
+        setFade(true);
+      }, 300); // Waktu fade-out
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <nav className={`navbar-astra ${scrolled ? "scrolled" : ""}`}>
       <div className="navbar-container">
@@ -56,7 +75,12 @@ const Navbar = () => {
             <img src={puslabforLogo} alt="Logo" className="logo-img" />
             <div className="logo-text">
               <h2>PusLabFor POLRI</h2>
-              <p>Digital Forensik Jawa Tengah</p>
+              <span
+                className={"tagline-rotating" + (fade ? " fade-in" : " fade-out")}
+                style={{ display: "block", minHeight: 20 }}
+              >
+                {taglines[currentTagline]}
+              </span>
             </div>
           </div>
 

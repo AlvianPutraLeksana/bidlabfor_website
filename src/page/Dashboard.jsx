@@ -15,16 +15,9 @@ import { useNavigate } from "react-router-dom";
 const Dashboard = () => {
   const navigate = useNavigate();
   const [hoveredService, setHoveredService] = useState(null);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [activeTestimonial, setActiveTestimonial] = useState(0);
 
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-
     const observerOptions = {
       threshold: 0.1,
       rootMargin: "0px 0px -100px 0px",
@@ -47,7 +40,6 @@ const Dashboard = () => {
     }, 5000);
 
     return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
       observer.disconnect();
       clearInterval(testimonialInterval);
     };
@@ -150,13 +142,7 @@ const Dashboard = () => {
 
   return (
     <div className="dashboard-wrapper">
-      <div
-        className="cursor-follower"
-        style={{
-          left: `${mousePosition.x}px`,
-          top: `${mousePosition.y}px`,
-        }}
-      />
+      
 
       <div className="floating-shapes">
         {[...Array(15)].map((_, i) => (
@@ -203,7 +189,7 @@ const Dashboard = () => {
             </div>
 
             <h1 className="hero-title">
-              <span className="title-word highlight">Teknologi Forensic</span>{" "}
+              <span className="title-word highlight">Laboratorium Forensic</span>{" "}
             </h1>
 
             <p className="hero-description">
