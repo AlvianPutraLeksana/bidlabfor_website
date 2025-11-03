@@ -8,7 +8,7 @@ const AgendaPerkara = () => {
   const navigate = useNavigate();
 
   // ⚠️ GANTI URL NGROK SESUAI DENGAN BACKEND ANDA
-  const API_BASE_URL = "https://2f48f1116f76.ngrok-free.app";
+  const API_BASE_URL = "https://c6abb00d0625.ngrok-free.app";
 
   // Setup axios defaults
   axios.defaults.headers.common["ngrok-skip-browser-warning"] = "69420";
@@ -33,8 +33,10 @@ const AgendaPerkara = () => {
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingCase, setEditingCase] = useState(null);
 
-  // Form Data State
+  // ✅ FORM DATA STATE - SESUAI DENGAN VALIDASI BACKEND
   const [formData, setFormData] = useState({
     no: "",
     bulan: "",
@@ -51,12 +53,24 @@ const AgendaPerkara = () => {
     terima_berkas_tanggal_masuk_subbid: "",
     selesai_sesuai_bap: "",
     arsip_kembali: "",
-    jumlah_bb: "",
+    // ✅ jumlah_bb SEBAGAI OBJECT
+    jumlah_bb: {
+      handphone: 0,
+      simcard: 0,
+      memory_ext: 0,
+      flash_drive: 0,
+      hdd_ssd: 0,
+      dvr_nvr: 0,
+      pc_laptop: 0,
+      cd_dvd: 0,
+      lainnya: 0,
+    },
     jenis_bb: "",
-    total: "",
-    jumlah_bb_renmin: "",
+    total: 0,
+    jumlah_bb_renmin: 0,
     keterangan: "",
     status_kasus: "In Progress",
+    prioritas: "LOW",
   });
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState(null);
@@ -131,7 +145,9 @@ const AgendaPerkara = () => {
             ? "PROSES"
             : "SELESAI",
         petugas: item.asal_kesatuan || item.asal_surat || item.petugas || "N/A",
-        priority: determinePriority(item.kasus || item.jenis_pemeriksaan),
+        priority:
+          item.prioritas ||
+          determinePriority(item.kasus || item.jenis_pemeriksaan),
         fullData: item,
       }));
 
@@ -142,7 +158,6 @@ const AgendaPerkara = () => {
       console.error("❌ Error fetching agenda perkara:", err);
 
       if (err.response) {
-        // Server responded with error
         if (err.response.status === 401) {
           localStorage.removeItem("token");
           window.location.href = "/";
@@ -155,12 +170,10 @@ const AgendaPerkara = () => {
           );
         }
       } else if (err.request) {
-        // Request made but no response
         setError(
           "Tidak dapat terhubung ke server. Periksa koneksi internet atau URL ngrok."
         );
       } else {
-        // Something else happened
         setError(err.message);
       }
 
@@ -208,41 +221,82 @@ const AgendaPerkara = () => {
   };
 
   const exportToExcel = (data) => {
+    // Helper function untuk format jumlah_bb
+    const formatJumlahBBForExcel = (jumlahBB) => {
+      if (typeof jumlahBB === "object" && jumlahBB !== null) {
+        const items = [];
+        if (jumlahBB.handphone > 0)
+          items.push(`${jumlahBB.handphone} Handphone`);
+        if (jumlahBB.simcard > 0) items.push(`${jumlahBB.simcard} Simcard`);
+        if (jumlahBB.memory_ext > 0)
+          items.push(`${jumlahBB.memory_ext} Memory Ext`);
+        if (jumlahBB.flash_drive > 0)
+          items.push(`${jumlahBB.flash_drive} Flash Drive`);
+        if (jumlahBB.hdd_ssd > 0) items.push(`${jumlahBB.hdd_ssd} HDD/SSD`);
+        if (jumlahBB.dvr_nvr > 0) items.push(`${jumlahBB.dvr_nvr} DVR/NVR`);
+        if (jumlahBB.pc_laptop > 0)
+          items.push(`${jumlahBB.pc_laptop} PC/Laptop`);
+        if (jumlahBB.cd_dvd > 0) items.push(`${jumlahBB.cd_dvd} CD/DVD`);
+        if (jumlahBB.lainnya > 0) items.push(`${jumlahBB.lainnya} Lainnya`);
+        return items.join(", ") || "-";
+      }
+      return jumlahBB || "-";
+    };
+
     const headers = [
-      "no",
-      "bulan",
-      "asal_surat",
-      "no_surat_permintaan",
-      "tanggal_surat_permintaan",
-      "no_lab",
-      "no_bb",
-      "kasus",
-      "tersangka_saksi",
-      "no_laporan_polisi",
-      "tanggal_lp",
-      "asal_kesatuan",
-      "terima_berkas_tanggal_masuk_subbid",
-      "selesai_sesuai_bap",
-      "arsip_kembali",
-      "jumlah_bb",
-      "jenis_bb",
-      "total",
-      "jumlah_bb_renmin",
-      "keterangan",
-      "status_kasus",
+      "No",
+      "Bulan",
+      "Asal Surat",
+      "No Surat Permintaan",
+      "Tanggal Surat Permintaan",
+      "No Lab",
+      "No BB",
+      "Kasus",
+      "Tersangka/Saksi",
+      "No Laporan Polisi",
+      "Tanggal LP",
+      "Asal Kesatuan",
+      "Tanggal Masuk Subbid",
+      "Selesai Sesuai BAP",
+      "Arsip Kembali",
+      "Detail BB",
+      "Jenis BB",
+      "Total",
+      "Jumlah BB Renmin",
+      "Keterangan",
+      "Status Kasus",
+      "Prioritas",
     ];
+
     const csvContent = [
       headers.join(","),
-      ...data.map((row) =>
-        [
-          row.id,
-          row.jenis,
-          row.tanggal,
-          row.status,
-          row.petugas,
-          row.priority,
-        ].join(",")
-      ),
+      ...data.map((row) => {
+        const fullData = row.fullData || {};
+        return [
+          `"${fullData.no || row.id || ""}"`,
+          `"${fullData.bulan || ""}"`,
+          `"${fullData.asal_surat || row.petugas || ""}"`,
+          `"${fullData.no_surat_permintaan || ""}"`,
+          `"${fullData.tanggal_surat_permintaan || ""}"`,
+          `"${fullData.no_lab || row.id || ""}"`,
+          `"${fullData.no_bb || ""}"`,
+          `"${fullData.kasus || row.jenis || ""}"`,
+          `"${fullData.tersangka_saksi || ""}"`,
+          `"${fullData.no_laporan_polisi || ""}"`,
+          `"${fullData.tanggal_lp || row.tanggal || ""}"`,
+          `"${fullData.asal_kesatuan || row.petugas || ""}"`,
+          `"${fullData.terima_berkas_tanggal_masuk_subbid || ""}"`,
+          `"${fullData.selesai_sesuai_bap || ""}"`,
+          `"${fullData.arsip_kembali || ""}"`,
+          `"${formatJumlahBBForExcel(fullData.jumlah_bb)}"`,
+          `"${fullData.jenis_bb || ""}"`,
+          `"${fullData.total || "0"}"`,
+          `"${fullData.jumlah_bb_renmin || "0"}"`,
+          `"${fullData.keterangan || ""}"`,
+          `"${row.status || ""}"`,
+          `"${row.priority || ""}"`,
+        ].join(",");
+      }),
     ].join("\n");
 
     const blob = new Blob(["\ufeff" + csvContent], {
@@ -263,6 +317,28 @@ const AgendaPerkara = () => {
   };
 
   const exportToPDF = (caseData) => {
+    // Helper function untuk format jumlah_bb
+    const formatJumlahBB = (jumlahBB) => {
+      if (typeof jumlahBB === "object" && jumlahBB !== null) {
+        const items = [];
+        if (jumlahBB.handphone > 0)
+          items.push(`${jumlahBB.handphone} Handphone`);
+        if (jumlahBB.simcard > 0) items.push(`${jumlahBB.simcard} Simcard`);
+        if (jumlahBB.memory_ext > 0)
+          items.push(`${jumlahBB.memory_ext} Memory Ext`);
+        if (jumlahBB.flash_drive > 0)
+          items.push(`${jumlahBB.flash_drive} Flash Drive`);
+        if (jumlahBB.hdd_ssd > 0) items.push(`${jumlahBB.hdd_ssd} HDD/SSD`);
+        if (jumlahBB.dvr_nvr > 0) items.push(`${jumlahBB.dvr_nvr} DVR/NVR`);
+        if (jumlahBB.pc_laptop > 0)
+          items.push(`${jumlahBB.pc_laptop} PC/Laptop`);
+        if (jumlahBB.cd_dvd > 0) items.push(`${jumlahBB.cd_dvd} CD/DVD`);
+        if (jumlahBB.lainnya > 0) items.push(`${jumlahBB.lainnya} Lainnya`);
+        return items.join(", ") || "-";
+      }
+      return jumlahBB || "-";
+    };
+
     const htmlContent = `<!DOCTYPE html>
 <html>
 <head>
@@ -332,18 +408,6 @@ const AgendaPerkara = () => {
       border-bottom: 1px solid #ddd;
       padding-bottom: 3px;
     }
-    .bb-list {
-      margin-top: 10px;
-    }
-    .bb-item {
-      display: flex;
-      margin-bottom: 8px;
-      font-size: 13px;
-    }
-    .bb-label {
-      width: 120px;
-      font-weight: 500;
-    }
     .footer { 
       margin-top: 40px; 
       text-align: center; 
@@ -366,6 +430,7 @@ const AgendaPerkara = () => {
     </div>
     
     <div class="section">
+      <div class="section-title">Informasi Dasar</div>
       <div class="field-row">
         <div class="field-label">No</div>
         <div class="field-separator">:</div>
@@ -376,6 +441,27 @@ const AgendaPerkara = () => {
         <div class="field-separator">:</div>
         <div class="field-value">${caseData.fullData?.bulan || "-"}</div>
       </div>
+      <div class="field-row">
+        <div class="field-label">Kasus</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.kasus || caseData.jenis
+        }</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Status Kasus</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.status}</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Prioritas</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.priority}</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Informasi Surat</div>
       <div class="field-row">
         <div class="field-label">Asal Surat</div>
         <div class="field-separator">:</div>
@@ -401,6 +487,10 @@ const AgendaPerkara = () => {
             : "-"
         }</div>
       </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Informasi Laboratorium</div>
       <div class="field-row">
         <div class="field-label">No Lab</div>
         <div class="field-separator">:</div>
@@ -413,16 +503,6 @@ const AgendaPerkara = () => {
         <div class="field-separator">:</div>
         <div class="field-value">${caseData.fullData?.no_bb || "-"}</div>
       </div>
-      <div class="field-row">
-        <div class="field-label">Kasus</div>
-        <div class="field-separator">:</div>
-        <div class="field-value">${
-          caseData.fullData?.kasus || caseData.jenis
-        }</div>
-      </div>
-    </div>
-
-    <div class="section">
       <div class="field-row">
         <div class="field-label">Tersangka / Saksi</div>
         <div class="field-separator">:</div>
@@ -453,6 +533,10 @@ const AgendaPerkara = () => {
           caseData.fullData?.asal_kesatuan || caseData.petugas
         }</div>
       </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Timeline Pemeriksaan</div>
       <div class="field-row">
         <div class="field-label">Terima berkas Tanggal masuk SUBBID</div>
         <div class="field-separator">:</div>
@@ -468,52 +552,66 @@ const AgendaPerkara = () => {
         <div class="field-label">Selesai sesuai BAP</div>
         <div class="field-separator">:</div>
         <div class="field-value">${
-          caseData.fullData?.selesai_sesuai_bap || "-"
+          caseData.fullData?.selesai_sesuai_bap
+            ? new Date(caseData.fullData.selesai_sesuai_bap).toLocaleDateString(
+                "id-ID"
+              )
+            : "-"
         }</div>
       </div>
       <div class="field-row">
         <div class="field-label">Arsip Kembali</div>
         <div class="field-separator">:</div>
         <div class="field-value">${
-          caseData.fullData?.arsip_kembali || "-"
+          caseData.fullData?.arsip_kembali
+            ? new Date(caseData.fullData.arsip_kembali).toLocaleDateString(
+                "id-ID"
+              )
+            : "-"
         }</div>
       </div>
     </div>
 
     <div class="section">
       <div class="section-title">Jumlah BB</div>
-      <div class="bb-list">
-        <div class="bb-item">
-          <div class="bb-label">Jumlah BB:</div>
-          <div>${caseData.fullData?.jumlah_bb || "0"}</div>
-        </div>
-        <div class="bb-item">
-          <div class="bb-label">Jenis BB:</div>
-          <div>${caseData.fullData?.jenis_bb || "-"}</div>
-        </div>
-        <div class="bb-item">
-          <div class="bb-label">Total:</div>
-          <div>${caseData.fullData?.total || "0"}</div>
-        </div>
-        <div class="bb-item">
-          <div class="bb-label">BB Renmin:</div>
-          <div>${caseData.fullData?.jumlah_bb_renmin || "0"}</div>
-        </div>
+      <div class="field-row">
+        <div class="field-label">Detail BB</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${formatJumlahBB(
+          caseData.fullData?.jumlah_bb
+        )}</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Jenis BB</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.fullData?.jenis_bb || "-"}</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Total</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${caseData.fullData?.total || "0"}</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">BB Renmin</div>
+        <div class="field-separator">:</div>
+        <div class="field-value">${
+          caseData.fullData?.jumlah_bb_renmin || "0"
+        }</div>
       </div>
     </div>
 
+    ${
+      caseData.fullData?.keterangan
+        ? `
     <div class="section">
+      <div class="section-title">Keterangan</div>
       <div class="field-row">
-        <div class="field-label">Keterangan</div>
-        <div class="field-separator">:</div>
-        <div class="field-value">${caseData.fullData?.keterangan || "-"}</div>
-      </div>
-      <div class="field-row">
-        <div class="field-label">Status Kasus</div>
-        <div class="field-separator">:</div>
-        <div class="field-value">${caseData.status}</div>
+        <div class="field-value">${caseData.fullData.keterangan}</div>
       </div>
     </div>
+    `
+        : ""
+    }
 
     <div class="footer">
       <p>© 2025 Puslabfor POLRI - Bidang Laboratorium Digital Forensik</p>
@@ -576,14 +674,36 @@ const AgendaPerkara = () => {
     setShowFilterMenu(false);
   };
 
-  // ✅ FORM HANDLERS
+  // ✅ FORM HANDLERS - UPDATED
   const handleFormChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+
+    // Handle nested jumlah_bb fields
+    if (name.startsWith("jumlah_bb.")) {
+      const field = name.split(".")[1];
+      setFormData((prev) => ({
+        ...prev,
+        jumlah_bb: {
+          ...prev.jumlah_bb,
+          [field]: parseInt(value) || 0,
+        },
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value,
+      }));
+    }
   };
+
+  // ✅ HITUNG TOTAL OTOMATIS
+  useEffect(() => {
+    const total = Object.values(formData.jumlah_bb).reduce(
+      (sum, val) => sum + (parseInt(val) || 0),
+      0
+    );
+    setFormData((prev) => ({ ...prev, total }));
+  }, [formData.jumlah_bb]);
 
   const resetForm = () => {
     setFormData({
@@ -602,17 +722,28 @@ const AgendaPerkara = () => {
       terima_berkas_tanggal_masuk_subbid: "",
       selesai_sesuai_bap: "",
       arsip_kembali: "",
-      jumlah_bb: "",
+      jumlah_bb: {
+        handphone: 0,
+        simcard: 0,
+        memory_ext: 0,
+        flash_drive: 0,
+        hdd_ssd: 0,
+        dvr_nvr: 0,
+        pc_laptop: 0,
+        cd_dvd: 0,
+        lainnya: 0,
+      },
       jenis_bb: "",
-      total: "",
-      jumlah_bb_renmin: "",
+      total: 0,
+      jumlah_bb_renmin: 0,
       keterangan: "",
       status_kasus: "In Progress",
+      prioritas: "LOW",
     });
     setSubmitError(null);
   };
 
-  // ✅ SUBMIT FORM DENGAN AXIOS
+  // ✅ SUBMIT FORM DENGAN AXIOS - UPDATED
   const handleSubmitForm = async (e) => {
     e.preventDefault();
     setSubmitLoading(true);
@@ -625,6 +756,7 @@ const AgendaPerkara = () => {
         throw new Error("Token tidak ditemukan. Silakan login kembali.");
       }
 
+      // ✅ Data sudah dalam format yang benar (jumlah_bb sebagai object)
       console.log("📤 Mengirim data:", formData);
 
       const response = await axios.post(
@@ -651,7 +783,7 @@ const AgendaPerkara = () => {
           responseData.asal_kesatuan ||
           formData.asal_kesatuan ||
           formData.asal_surat,
-        priority: determinePriority(formData.kasus),
+        priority: formData.prioritas || determinePriority(formData.kasus),
         fullData: responseData,
       };
 
@@ -676,13 +808,11 @@ const AgendaPerkara = () => {
       console.error("❌ Error submitting form:", err);
 
       if (err.response) {
-        // Server responded with error
         if (err.response.status === 401) {
           localStorage.removeItem("token");
           window.location.href = "/";
           setSubmitError("Sesi expired. Silakan login kembali.");
         } else if (err.response.status === 422) {
-          // Validation error
           const errors = err.response.data.errors;
           const errorMessages = Object.values(errors).flat().join(", ");
           setSubmitError(`Validasi gagal: ${errorMessages}`);
@@ -701,6 +831,130 @@ const AgendaPerkara = () => {
     } finally {
       setSubmitLoading(false);
     }
+  };
+
+  // ✅ EDIT HANDLER
+  const handleEditCase = (caseData) => {
+    setEditingCase(caseData);
+    const fullData = caseData.fullData || {};
+
+    // Populate form dengan data yang akan diedit
+    setFormData({
+      no: fullData.no || "",
+      bulan: fullData.bulan || "",
+      asal_surat: fullData.asal_surat || caseData.petugas || "",
+      no_surat_permintaan: fullData.no_surat_permintaan || "",
+      tanggal_surat_permintaan: fullData.tanggal_surat_permintaan || "",
+      no_lab: fullData.no_lab || caseData.id || "",
+      no_bb: fullData.no_bb || "",
+      kasus: fullData.kasus || caseData.jenis || "",
+      tersangka_saksi: fullData.tersangka_saksi || "",
+      no_laporan_polisi: fullData.no_laporan_polisi || "",
+      tanggal_lp: fullData.tanggal_lp || "",
+      asal_kesatuan: fullData.asal_kesatuan || caseData.petugas || "",
+      terima_berkas_tanggal_masuk_subbid:
+        fullData.terima_berkas_tanggal_masuk_subbid || "",
+      selesai_sesuai_bap: fullData.selesai_sesuai_bap || "",
+      arsip_kembali: fullData.arsip_kembali || "",
+      jumlah_bb:
+        typeof fullData.jumlah_bb === "object" && fullData.jumlah_bb !== null
+          ? fullData.jumlah_bb
+          : {
+              handphone: 0,
+              simcard: 0,
+              memory_ext: 0,
+              flash_drive: 0,
+              hdd_ssd: 0,
+              dvr_nvr: 0,
+              pc_laptop: 0,
+              cd_dvd: 0,
+              lainnya: 0,
+            },
+      jenis_bb: fullData.jenis_bb || "",
+      total: fullData.total || 0,
+      jumlah_bb_renmin: fullData.jumlah_bb_renmin || 0,
+      keterangan: fullData.keterangan || "",
+      status_kasus:
+        fullData.status_kasus ||
+        (caseData.status === "PROSES" ? "In Progress" : "Complete"),
+      prioritas: fullData.prioritas || caseData.priority || "LOW",
+    });
+
+    setSelectedCase(null);
+    setShowEditModal(true);
+  };
+
+  // ✅ UPDATE HANDLER
+  const handleUpdateForm = async (e) => {
+    e.preventDefault();
+    setSubmitLoading(true);
+    setSubmitError(null);
+
+    try {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        throw new Error("Token tidak ditemukan. Silakan login kembali.");
+      }
+
+      console.log("📤 Mengupdate data:", formData);
+
+      const response = await axios.put(
+        `${API_BASE_URL}/api/agenda-perkara/${editingCase.fullData?.id}`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const result = response.data;
+      console.log("✅ Response dari server:", result);
+
+      setShowEditModal(false);
+      setEditingCase(null);
+      resetForm();
+
+      alert("✅ Data berhasil diupdate!");
+
+      setTimeout(async () => {
+        console.log("🔄 Melakukan refresh data dari server...");
+        await fetchAgendaPerkara();
+      }, 1000);
+    } catch (err) {
+      console.error("❌ Error updating form:", err);
+
+      if (err.response) {
+        if (err.response.status === 401) {
+          localStorage.removeItem("token");
+          window.location.href = "/";
+          setSubmitError("Sesi expired. Silakan login kembali.");
+        } else if (err.response.status === 422) {
+          const errors = err.response.data.errors;
+          const errorMessages = Object.values(errors).flat().join(", ");
+          setSubmitError(`Validasi gagal: ${errorMessages}`);
+        } else {
+          setSubmitError(
+            err.response.data?.message || `Error ${err.response.status}`
+          );
+        }
+      } else if (err.request) {
+        setSubmitError(
+          "Tidak dapat terhubung ke server. Periksa koneksi internet atau URL ngrok."
+        );
+      } else {
+        setSubmitError(err.message);
+      }
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
+
+  const handleCloseEditModal = () => {
+    setShowEditModal(false);
+    setEditingCase(null);
+    resetForm();
   };
 
   const handleCloseModal = () => {
@@ -1161,7 +1415,10 @@ const AgendaPerkara = () => {
       {/* MODAL DETAIL CASE */}
       {selectedCase && (
         <div className="modal-overlay" onClick={() => setSelectedCase(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-content modal-large"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               className="modal-close"
               onClick={() => setSelectedCase(null)}
@@ -1170,42 +1427,370 @@ const AgendaPerkara = () => {
             </button>
             <div className="modal-header">
               <h3>Detail Kasus</h3>
-              <span className="case-id-modal">{selectedCase.id}</span>
+              <span className="case-id-modal">
+                {selectedCase.fullData?.no || selectedCase.id}
+              </span>
             </div>
-            <div className="modal-body">
-              <div className="detail-row">
-                <span className="detail-label">Jenis Pemeriksaan:</span>
-                <span className="detail-value">{selectedCase.jenis}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Tanggal:</span>
-                <span className="detail-value">{selectedCase.tanggal}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Status:</span>
-                <span
-                  className={`status-badge ${
-                    selectedCase.status === "PROSES"
-                      ? "status-proses"
-                      : "status-selesai"
-                  }`}
+            <div
+              className="modal-body"
+              style={{ maxHeight: "70vh", overflowY: "auto" }}
+            >
+              {/* INFORMASI DASAR */}
+              <div style={{ marginBottom: "1.5rem" }}>
+                <h4
+                  style={{
+                    color: "#3b82f6",
+                    marginBottom: "1rem",
+                    fontSize: "1rem",
+                    fontWeight: "600",
+                  }}
                 >
-                  {selectedCase.status}
-                </span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Petugas:</span>
-                <span className="detail-value">{selectedCase.petugas}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Prioritas:</span>
-                <span
-                  className={`priority-badge priority-${selectedCase.priority.toLowerCase()}`}
-                >
-                  {selectedCase.priority}
-                </span>
+                  Informasi Dasar
+                </h4>
+
+                <div className="detail-row">
+                  <span className="detail-label">No:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.no || "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Bulan:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.bulan || "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Jenis Pemeriksaan:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.kasus || selectedCase.jenis}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Tanggal:</span>
+                  <span className="detail-value">{selectedCase.tanggal}</span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Status:</span>
+                  <span
+                    className={`status-badge ${
+                      selectedCase.status === "PROSES"
+                        ? "status-proses"
+                        : "status-selesai"
+                    }`}
+                  >
+                    {selectedCase.status}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Petugas:</span>
+                  <span className="detail-value">{selectedCase.petugas}</span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Prioritas:</span>
+                  <span
+                    className={`priority-badge priority-${selectedCase.priority.toLowerCase()}`}
+                  >
+                    {selectedCase.priority}
+                  </span>
+                </div>
               </div>
 
+              {/* INFORMASI SURAT */}
+              <div style={{ marginBottom: "1.5rem" }}>
+                <h4
+                  style={{
+                    color: "#3b82f6",
+                    marginBottom: "1rem",
+                    fontSize: "1rem",
+                    fontWeight: "600",
+                  }}
+                >
+                  Informasi Surat
+                </h4>
+
+                <div className="detail-row">
+                  <span className="detail-label">Asal Surat:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.asal_surat || "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">No Surat Permintaan:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.no_surat_permintaan || "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">
+                    Tanggal Surat Permintaan:
+                  </span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.tanggal_surat_permintaan
+                      ? formatDate(
+                          selectedCase.fullData.tanggal_surat_permintaan
+                        )
+                      : "-"}
+                  </span>
+                </div>
+              </div>
+
+              {/* INFORMASI LABORATORIUM */}
+              <div style={{ marginBottom: "1.5rem" }}>
+                <h4
+                  style={{
+                    color: "#3b82f6",
+                    marginBottom: "1rem",
+                    fontSize: "1rem",
+                    fontWeight: "600",
+                  }}
+                >
+                  Informasi Laboratorium
+                </h4>
+
+                <div className="detail-row">
+                  <span className="detail-label">No Lab:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.no_lab || selectedCase.id}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">No BB:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.no_bb || "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Tersangka / Saksi:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.tersangka_saksi || "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">No. Laporan Polisi:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.no_laporan_polisi || "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Tanggal LP:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.tanggal_lp
+                      ? formatDate(selectedCase.fullData.tanggal_lp)
+                      : selectedCase.tanggal}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Asal Kesatuan:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.asal_kesatuan || "-"}
+                  </span>
+                </div>
+              </div>
+
+              {/* TIMELINE PEMERIKSAAN */}
+              <div style={{ marginBottom: "1.5rem" }}>
+                <h4
+                  style={{
+                    color: "#3b82f6",
+                    marginBottom: "1rem",
+                    fontSize: "1rem",
+                    fontWeight: "600",
+                  }}
+                >
+                  Timeline Pemeriksaan
+                </h4>
+
+                <div className="detail-row">
+                  <span className="detail-label">Tanggal Masuk Subbid:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.terima_berkas_tanggal_masuk_subbid
+                      ? formatDate(
+                          selectedCase.fullData
+                            .terima_berkas_tanggal_masuk_subbid
+                        )
+                      : "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Selesai Sesuai BAP:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.selesai_sesuai_bap
+                      ? formatDate(selectedCase.fullData.selesai_sesuai_bap)
+                      : "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Arsip Kembali:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.arsip_kembali
+                      ? formatDate(selectedCase.fullData.arsip_kembali)
+                      : "-"}
+                  </span>
+                </div>
+              </div>
+
+              {/* DETAIL BARANG BUKTI */}
+              <div style={{ marginBottom: "1.5rem" }}>
+                <h4
+                  style={{
+                    color: "#3b82f6",
+                    marginBottom: "1rem",
+                    fontSize: "1rem",
+                    fontWeight: "600",
+                  }}
+                >
+                  Detail Barang Bukti
+                </h4>
+
+                {selectedCase.fullData?.jumlah_bb &&
+                typeof selectedCase.fullData.jumlah_bb === "object" ? (
+                  <>
+                    {selectedCase.fullData.jumlah_bb.handphone > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">Handphone:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.handphone}
+                        </span>
+                      </div>
+                    )}
+                    {selectedCase.fullData.jumlah_bb.simcard > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">Simcard:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.simcard}
+                        </span>
+                      </div>
+                    )}
+                    {selectedCase.fullData.jumlah_bb.memory_ext > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">Memory External:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.memory_ext}
+                        </span>
+                      </div>
+                    )}
+                    {selectedCase.fullData.jumlah_bb.flash_drive > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">Flash Drive:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.flash_drive}
+                        </span>
+                      </div>
+                    )}
+                    {selectedCase.fullData.jumlah_bb.hdd_ssd > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">HDD / SSD:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.hdd_ssd}
+                        </span>
+                      </div>
+                    )}
+                    {selectedCase.fullData.jumlah_bb.dvr_nvr > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">DVR / NVR:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.dvr_nvr}
+                        </span>
+                      </div>
+                    )}
+                    {selectedCase.fullData.jumlah_bb.pc_laptop > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">PC / Laptop:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.pc_laptop}
+                        </span>
+                      </div>
+                    )}
+                    {selectedCase.fullData.jumlah_bb.cd_dvd > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">CD / DVD:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.cd_dvd}
+                        </span>
+                      </div>
+                    )}
+                    {selectedCase.fullData.jumlah_bb.lainnya > 0 && (
+                      <div className="detail-row">
+                        <span className="detail-label">Lainnya:</span>
+                        <span className="detail-value">
+                          {selectedCase.fullData.jumlah_bb.lainnya}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="detail-row">
+                    <span className="detail-label">Jumlah BB:</span>
+                    <span className="detail-value">
+                      {selectedCase.fullData?.jumlah_bb || "-"}
+                    </span>
+                  </div>
+                )}
+
+                <div className="detail-row">
+                  <span className="detail-label">Jenis BB:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.jenis_bb || "-"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Total BB:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.total || "0"}
+                  </span>
+                </div>
+
+                <div className="detail-row">
+                  <span className="detail-label">Jumlah BB Renmin:</span>
+                  <span className="detail-value">
+                    {selectedCase.fullData?.jumlah_bb_renmin || "0"}
+                  </span>
+                </div>
+              </div>
+
+              {/* KETERANGAN */}
+              {selectedCase.fullData?.keterangan && (
+                <div style={{ marginBottom: "1.5rem" }}>
+                  <h4
+                    style={{
+                      color: "#3b82f6",
+                      marginBottom: "1rem",
+                      fontSize: "1rem",
+                      fontWeight: "600",
+                    }}
+                  >
+                    Keterangan
+                  </h4>
+
+                  <div className="detail-row">
+                    <span
+                      className="detail-value"
+                      style={{ whiteSpace: "pre-wrap" }}
+                    >
+                      {selectedCase.fullData.keterangan}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* TOMBOL EXPORT */}
               <div
                 style={{
                   marginTop: "2rem",
@@ -1213,8 +1798,47 @@ const AgendaPerkara = () => {
                   borderTop: "1px solid rgba(59, 130, 246, 0.2)",
                   display: "flex",
                   justifyContent: "center",
+                  gap: "1rem",
                 }}
               >
+                <button
+                  onClick={() => handleEditCase(selectedCase)}
+                  style={{
+                    padding: "0.75rem 2rem",
+                    background: "linear-gradient(135deg, #3b82f6, #2563eb)",
+                    border: "none",
+                    color: "white",
+                    borderRadius: "0.75rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    transition: "all 0.3s ease",
+                    boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                  }}
+                  onMouseOver={(e) => {
+                    e.currentTarget.style.transform = "translateY(-2px)";
+                    e.currentTarget.style.boxShadow =
+                      "0 6px 20px rgba(59, 130, 246, 0.5)";
+                  }}
+                  onMouseOut={(e) => {
+                    e.currentTarget.style.transform = "translateY(0)";
+                    e.currentTarget.style.boxShadow =
+                      "0 4px 12px rgba(59, 130, 246, 0.3)";
+                  }}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                  </svg>
+                  Edit Data
+                </button>
+
                 <button
                   onClick={() => {
                     handleExportCaseToPDF(selectedCase);
@@ -1477,20 +2101,6 @@ const AgendaPerkara = () => {
                     />
                   </div>
                   <div className="form-group">
-                    <label>Jumlah BB *</label>
-                    <input
-                      type="text"
-                      name="jumlah_bb"
-                      value={formData.jumlah_bb}
-                      onChange={handleFormChange}
-                      placeholder="Contoh: 2 Hp, 2 Sim, 2 Memo-Ext"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
                     <label>Jenis BB *</label>
                     <input
                       type="text"
@@ -1501,15 +2111,151 @@ const AgendaPerkara = () => {
                       required
                     />
                   </div>
+                </div>
+
+                {/* ✅ SECTION JUMLAH BB - SETIAP FIELD TERPISAH */}
+                <div
+                  style={{
+                    gridColumn: "1 / -1",
+                    marginTop: "1.5rem",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <h4
+                    style={{
+                      color: "#3b82f6",
+                      marginBottom: "1rem",
+                      fontSize: "1.1rem",
+                      fontWeight: "600",
+                    }}
+                  >
+                    Detail Jumlah Barang Bukti
+                  </h4>
+                </div>
+
+                <div className="form-row">
                   <div className="form-group">
-                    <label>Total *</label>
+                    <label>Handphone *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.handphone"
+                      value={formData.jumlah_bb.handphone}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Simcard *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.simcard"
+                      value={formData.jumlah_bb.simcard}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Memory External *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.memory_ext"
+                      value={formData.jumlah_bb.memory_ext}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Flash Drive *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.flash_drive"
+                      value={formData.jumlah_bb.flash_drive}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>HDD / SSD *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.hdd_ssd"
+                      value={formData.jumlah_bb.hdd_ssd}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>DVR / NVR *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.dvr_nvr"
+                      value={formData.jumlah_bb.dvr_nvr}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>PC / Laptop *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.pc_laptop"
+                      value={formData.jumlah_bb.pc_laptop}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>CD / DVD *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.cd_dvd"
+                      value={formData.jumlah_bb.cd_dvd}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Lainnya *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.lainnya"
+                      value={formData.jumlah_bb.lainnya}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Total BB (Otomatis)</label>
                     <input
                       type="number"
                       name="total"
                       value={formData.total}
-                      onChange={handleFormChange}
-                      placeholder="Contoh: 1"
-                      required
+                      readOnly
+                      style={{
+                        background: "rgba(59, 130, 246, 0.1)",
+                        cursor: "not-allowed",
+                      }}
                     />
                   </div>
                 </div>
@@ -1523,6 +2269,7 @@ const AgendaPerkara = () => {
                       value={formData.jumlah_bb_renmin}
                       onChange={handleFormChange}
                       placeholder="Contoh: 1"
+                      min="0"
                       required
                     />
                   </div>
@@ -1541,15 +2288,31 @@ const AgendaPerkara = () => {
                 </div>
 
                 <div className="form-row">
+                  <div className="form-group">
+                    <label>Prioritas *</label>
+                    <select
+                      name="prioritas"
+                      value={formData.prioritas}
+                      onChange={handleFormChange}
+                      required
+                    >
+                      <option value="LOW">Low</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HIGH">High</option>
+                    </select>
+                  </div>
+                  <div className="form-group"></div>
+                </div>
+
+                <div className="form-row">
                   <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                    <label>Keterangan *</label>
+                    <label>Keterangan</label>
                     <textarea
                       name="keterangan"
                       value={formData.keterangan}
                       onChange={handleFormChange}
                       placeholder="Contoh: Ditemukan Informasi"
                       rows="3"
-                      required
                       style={{
                         width: "100%",
                         padding: "0.75rem 1rem",
@@ -1579,6 +2342,468 @@ const AgendaPerkara = () => {
                     disabled={submitLoading}
                   >
                     {submitLoading ? "Menyimpan..." : "Simpan Data"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL EDIT DATA */}
+      {showEditModal && (
+        <div className="modal-overlay" onClick={handleCloseEditModal}>
+          <div
+            className="modal-content modal-large"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button className="modal-close" onClick={handleCloseEditModal}>
+              ×
+            </button>
+            <div className="modal-header">
+              <h3>Edit Agenda Perkara</h3>
+              <span className="case-id-modal">{editingCase?.id}</span>
+            </div>
+            <div className="modal-body">
+              {submitError && (
+                <div
+                  style={{
+                    padding: "1rem",
+                    background: "rgba(239, 68, 68, 0.1)",
+                    border: "1px solid rgba(239, 68, 68, 0.3)",
+                    borderRadius: "0.5rem",
+                    color: "#ef4444",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  {submitError}
+                </div>
+              )}
+              <form className="add-form" onSubmit={handleUpdateForm}>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>No Buku DFAT*</label>
+                    <input
+                      type="text"
+                      name="no"
+                      value={formData.no}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: 002/LABFOR/X/2025"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Bulan *</label>
+                    <input
+                      type="text"
+                      name="bulan"
+                      value={formData.bulan}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: September"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Asal Surat *</label>
+                    <input
+                      type="text"
+                      name="asal_surat"
+                      value={formData.asal_surat}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: Satreskrim Polresta Semarang"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>No Surat Permintaan *</label>
+                    <input
+                      type="text"
+                      name="no_surat_permintaan"
+                      value={formData.no_surat_permintaan}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: B/232/X/2025/Reskrim"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Tanggal Surat Permintaan *</label>
+                    <input
+                      type="date"
+                      name="tanggal_surat_permintaan"
+                      value={formData.tanggal_surat_permintaan}
+                      onChange={handleFormChange}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>No Lab *</label>
+                    <input
+                      type="text"
+                      name="no_lab"
+                      value={formData.no_lab}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: 2091/FKF/2025"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>No BB *</label>
+                    <input
+                      type="text"
+                      name="no_bb"
+                      value={formData.no_bb}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: BB-00888/2025/FKF"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Kasus *</label>
+                    <input
+                      type="text"
+                      name="kasus"
+                      value={formData.kasus}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: Demo / Perusakan"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Tersangka / Saksi *</label>
+                    <input
+                      type="text"
+                      name="tersangka_saksi"
+                      value={formData.tersangka_saksi}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: Budi"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>No Laporan Polisi *</label>
+                    <input
+                      type="text"
+                      name="no_laporan_polisi"
+                      value={formData.no_laporan_polisi}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: LP/A/25/IX/2025/SPKT-DIT"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Tanggal LP *</label>
+                    <input
+                      type="date"
+                      name="tanggal_lp"
+                      value={formData.tanggal_lp}
+                      onChange={handleFormChange}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Asal Kesatuan *</label>
+                    <input
+                      type="text"
+                      name="asal_kesatuan"
+                      value={formData.asal_kesatuan}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: Ditreskrim Polda Jateng"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Tanggal Masuk Subbid *</label>
+                    <input
+                      type="date"
+                      name="terima_berkas_tanggal_masuk_subbid"
+                      value={formData.terima_berkas_tanggal_masuk_subbid}
+                      onChange={handleFormChange}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Selesai Sesuai BAP *</label>
+                    <input
+                      type="date"
+                      name="selesai_sesuai_bap"
+                      value={formData.selesai_sesuai_bap}
+                      onChange={handleFormChange}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Arsip Kembali *</label>
+                    <input
+                      type="date"
+                      name="arsip_kembali"
+                      value={formData.arsip_kembali}
+                      onChange={handleFormChange}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Jenis BB *</label>
+                    <input
+                      type="text"
+                      name="jenis_bb"
+                      value={formData.jenis_bb}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: Elektronik"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* ✅ SECTION JUMLAH BB - SETIAP FIELD TERPISAH */}
+                <div
+                  style={{
+                    gridColumn: "1 / -1",
+                    marginTop: "1.5rem",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <h4
+                    style={{
+                      color: "#3b82f6",
+                      marginBottom: "1rem",
+                      fontSize: "1.1rem",
+                      fontWeight: "600",
+                    }}
+                  >
+                    Detail Jumlah Barang Bukti
+                  </h4>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Handphone *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.handphone"
+                      value={formData.jumlah_bb.handphone}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Simcard *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.simcard"
+                      value={formData.jumlah_bb.simcard}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Memory External *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.memory_ext"
+                      value={formData.jumlah_bb.memory_ext}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Flash Drive *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.flash_drive"
+                      value={formData.jumlah_bb.flash_drive}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>HDD / SSD *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.hdd_ssd"
+                      value={formData.jumlah_bb.hdd_ssd}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>DVR / NVR *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.dvr_nvr"
+                      value={formData.jumlah_bb.dvr_nvr}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>PC / Laptop *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.pc_laptop"
+                      value={formData.jumlah_bb.pc_laptop}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>CD / DVD *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.cd_dvd"
+                      value={formData.jumlah_bb.cd_dvd}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Lainnya *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb.lainnya"
+                      value={formData.jumlah_bb.lainnya}
+                      onChange={handleFormChange}
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Total BB (Otomatis)</label>
+                    <input
+                      type="number"
+                      name="total"
+                      value={formData.total}
+                      readOnly
+                      style={{
+                        background: "rgba(59, 130, 246, 0.1)",
+                        cursor: "not-allowed",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Jumlah BB Renmin *</label>
+                    <input
+                      type="number"
+                      name="jumlah_bb_renmin"
+                      value={formData.jumlah_bb_renmin}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: 1"
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Status Kasus *</label>
+                    <select
+                      name="status_kasus"
+                      value={formData.status_kasus}
+                      onChange={handleFormChange}
+                      required
+                    >
+                      <option value="In Progress">In Progress</option>
+                      <option value="Complete">Complete</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Prioritas *</label>
+                    <select
+                      name="prioritas"
+                      value={formData.prioritas}
+                      onChange={handleFormChange}
+                      required
+                    >
+                      <option value="LOW">Low</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HIGH">High</option>
+                    </select>
+                  </div>
+                  <div className="form-group"></div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group" style={{ gridColumn: "1 / -1" }}>
+                    <label>Keterangan</label>
+                    <textarea
+                      name="keterangan"
+                      value={formData.keterangan}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: Ditemukan Informasi"
+                      rows="3"
+                      style={{
+                        width: "100%",
+                        padding: "0.75rem 1rem",
+                        background: "rgba(255, 255, 255, 0.05)",
+                        border: "1px solid rgba(59, 130, 246, 0.3)",
+                        borderRadius: "0.5rem",
+                        color: "#fff",
+                        fontSize: "0.875rem",
+                        resize: "vertical",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    className="btn-cancel"
+                    onClick={handleCloseEditModal}
+                    disabled={submitLoading}
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-submit"
+                    disabled={submitLoading}
+                  >
+                    {submitLoading ? "Menyimpan..." : "Update Data"}
                   </button>
                 </div>
               </form>
