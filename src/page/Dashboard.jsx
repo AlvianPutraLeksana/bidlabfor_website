@@ -242,7 +242,10 @@ const Dashboard = () => {
                   />
                 </svg>
               </button>
-              <button className="btn-secondary btn-glass">
+              <button
+                className="btn-secondary btn-glass"
+                onClick={() => navigate("/about-visi-misi")}
+              >
                 <span>Pelajari Lebih Lanjut</span>
               </button>
             </div>
@@ -489,10 +492,8 @@ const Dashboard = () => {
                 <strong>DVR/NVR, video dan audio recorder</strong>
                 juga termasuk dalam kategori barang bukti elektronik.
               </p>
-              <a
-                href="https://www.polri.go.id"
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => navigate("/about-visi-misi")}
                 className="btn-link"
               >
                 Pelajari Lebih Lanjut
@@ -512,7 +513,7 @@ const Dashboard = () => {
                     transform="rotate(-90 10 10)"
                   />
                 </svg>
-              </a>
+              </button>
             </div>
 
             <div className="about-images">
