@@ -1458,6 +1458,7 @@ section {
   border-radius: 12px;
   transition: all var(--transition-base);
   text-decoration: none;
+  overflow: hidden;
 }
 
 .social-link:hover {
@@ -1470,17 +1471,29 @@ section {
 .social-link img {
   width: 32px;
   height: 32px;
-  filter: brightness(0) invert(1);
-  opacity: 0.8;
-  transition: opacity var(--transition-base);
+  object-fit: contain;
+  opacity: 0.9;
+  transition: all var(--transition-base);
 }
 
 .social-link:hover img {
   opacity: 1;
+  transform: scale(1.1);
 }
 
-.social-emoji {
-  font-size: 2rem;
+/* Twitter/X SVG styling */
+.social-link-twitter svg {
+  width: 32px;
+  height: 32px;
+  color: var(--gray-300);
+  opacity: 0.9;
+  transition: all var(--transition-base);
+}
+
+.social-link-twitter:hover svg {
+  opacity: 1;
+  color: #1da1f2;
+  transform: scale(1.1);
 }
 
 .footer-astra {

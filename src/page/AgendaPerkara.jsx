@@ -15,7 +15,6 @@ const AgendaPerkara = () => {
   axios.defaults.headers.common["Accept"] = "application/json";
   axios.defaults.headers.common["Content-Type"] = "application/json";
 
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [selectedCase, setSelectedCase] = useState(null);
   const [tableData, setTableData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
@@ -723,10 +722,6 @@ const AgendaPerkara = () => {
       setScrolled(window.scrollY > 50);
     };
 
-    const handleMouseMove = (e) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-    };
-
     const handleClickOutside = (event) => {
       if (!event.target.closest(".nav-dropdown")) {
         setDropdownOpen(false);
@@ -740,12 +735,10 @@ const AgendaPerkara = () => {
     };
 
     window.addEventListener("scroll", handleScroll);
-    window.addEventListener("mousemove", handleMouseMove);
     document.addEventListener("click", handleClickOutside);
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("click", handleClickOutside);
     };
   }, []);
@@ -760,29 +753,6 @@ const AgendaPerkara = () => {
 
   return (
     <div className="agenda-wrapper">
-      <div
-        className="cursor-follower"
-        style={{
-          left: mousePosition.x + "px",
-          top: mousePosition.y + "px",
-        }}
-      />
-
-      <div className="floating-shapes">
-        {[...Array(10)].map((_, i) => (
-          <div
-            key={i}
-            className="shape"
-            style={{
-              left: Math.random() * 100 + "%",
-              top: Math.random() * 100 + "%",
-              animationDelay: Math.random() * 10 + "s",
-              animationDuration: 15 + Math.random() * 10 + "s",
-            }}
-          />
-        ))}
-      </div>
-
       {/* NAVBAR */}
       <nav className={`navbar-agenda ${scrolled ? "scrolled" : ""}`}>
         <div className="navbar-container">

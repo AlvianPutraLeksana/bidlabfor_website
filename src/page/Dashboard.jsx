@@ -622,6 +622,7 @@ const Dashboard = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="social-link"
+                  title="Facebook"
                 >
                   <img src={facebookLogo} alt="Facebook" />
                 </a>
@@ -630,6 +631,7 @@ const Dashboard = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="social-link"
+                  title="Instagram"
                 >
                   <img src={instagramLogo} alt="Instagram" />
                 </a>
@@ -638,6 +640,7 @@ const Dashboard = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="social-link"
+                  title="LinkedIn"
                 >
                   <img src={linkedinLogo} alt="LinkedIn" />
                 </a>
@@ -645,9 +648,12 @@ const Dashboard = () => {
                   href="https://www.twitter.com/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="social-link"
+                  className="social-link social-link-twitter"
+                  title="Twitter/X"
                 >
-                  <span className="social-emoji">🐦</span>
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                  </svg>
                 </a>
               </div>
             </div>

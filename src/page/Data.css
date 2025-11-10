@@ -261,11 +261,11 @@
 .hero-data {
   position: relative;
   height: 450px;
-  padding-top: 80px;
+  padding-top: 150px;
   overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: 14,11,21,100;
 }
 
 .hero-overlay {

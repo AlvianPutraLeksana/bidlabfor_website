@@ -170,6 +170,13 @@
   padding: 4rem 0;
 }
 
+.tab-section-top {
+  padding: 3rem 0 4rem;
+  margin-top: 0;
+  position: relative;
+  z-index: 3;
+}
+
 .tab-header {
   display: flex;
   justify-content: center;
@@ -504,6 +511,11 @@
     font-size: 1rem;
   }
 
+  .tab-section-top {
+    padding: 2rem 0 3rem;
+    margin-top: 0;
+  }
+
   .mengenal-labfor-section {
     padding: 3rem 0;
   }
@@ -584,6 +596,11 @@
 
   .hero-text p {
     font-size: 0.875rem;
+  }
+
+  .tab-section-top {
+    padding: 1.5rem 0 2rem;
+    margin-top: 0;
   }
 
   .mengenal-left h2 {
