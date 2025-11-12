@@ -17,6 +17,9 @@ const Dashboard = () => {
   const [hoveredService, setHoveredService] = useState(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [activeTestimonial, setActiveTestimonial] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  const forensicImages = [gambar1, gambar2, gambar3, gambar4, gambar5];
 
   useEffect(() => {
     const handleMouseMove = (e) => {
@@ -46,12 +49,17 @@ const Dashboard = () => {
       setActiveTestimonial((prev) => (prev + 1) % 3);
     }, 5000);
 
+    const slideInterval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % forensicImages.length);
+    }, 3000);
+
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       observer.disconnect();
       clearInterval(testimonialInterval);
+      clearInterval(slideInterval);
     };
-  }, []);
+  }, [forensicImages.length]);
 
   const dasarHukumData = [
     "KEP/1348/XII/2017",
@@ -173,7 +181,6 @@ const Dashboard = () => {
         ))}
       </div>
 
-      {/* NAVBAR - GANTI DENGAN COMPONENT */}
       <Navbar />
 
       <section className="hero-astra">
@@ -203,7 +210,7 @@ const Dashboard = () => {
             </div>
 
             <h1 className="hero-title">
-              <span className="title-word highlight">Teknologi Forensic</span>{" "}
+              <span className="title-word highlight">Teknologi Forensic</span>
             </h1>
 
             <p className="hero-description">
@@ -235,9 +242,65 @@ const Dashboard = () => {
                   />
                 </svg>
               </button>
-              <button className="btn-secondary btn-glass">
+              <button
+                className="btn-secondary btn-glass"
+                onClick={() => navigate("/about-visi-misi")}
+              >
                 <span>Pelajari Lebih Lanjut</span>
               </button>
+            </div>
+          </div>
+
+          <div className="hero-visual">
+            <div className="forensic-icons">
+              <div className="icon-float">🔬</div>
+              <div className="icon-float">💻</div>
+              <div className="icon-float">🔐</div>
+              <div className="icon-float">📱</div>
+            </div>
+
+            <div className="connection-lines">
+              <div className="line"></div>
+              <div className="line"></div>
+              <div className="line"></div>
+            </div>
+
+            <div className="forensic-monitor">
+              <div className="screen-border"></div>
+              <div className="monitor-screen">
+                <div className="screen-slideshow">
+                  {forensicImages.map((img, index) => (
+                    <img
+                      key={index}
+                      src={img}
+                      alt={`Forensic ${index + 1}`}
+                      className={`slide-image ${
+                        index === currentSlide ? "active" : ""
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="screen-overlay"></div>
+              </div>
+              <div className="monitor-stand"></div>
+            </div>
+
+            <div className="data-cards">
+              <div className="data-card">
+                <div className="data-card-icon">⚡</div>
+                <div className="data-card-label">Processing</div>
+                <div className="data-card-value">Real-time</div>
+              </div>
+              <div className="data-card">
+                <div className="data-card-icon">🔒</div>
+                <div className="data-card-label">Security</div>
+                <div className="data-card-value">256-bit</div>
+              </div>
+              <div className="data-card">
+                <div className="data-card-icon">✓</div>
+                <div className="data-card-label">Verified</div>
+                <div className="data-card-value">ISO Certified</div>
+              </div>
             </div>
           </div>
         </div>
@@ -429,10 +492,8 @@ const Dashboard = () => {
                 <strong>DVR/NVR, video dan audio recorder</strong>
                 juga termasuk dalam kategori barang bukti elektronik.
               </p>
-              <a
-                href="https://www.polri.go.id"
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => navigate("/about-visi-misi")}
                 className="btn-link"
               >
                 Pelajari Lebih Lanjut
@@ -452,7 +513,7 @@ const Dashboard = () => {
                     transform="rotate(-90 10 10)"
                   />
                 </svg>
-              </a>
+              </button>
             </div>
 
             <div className="about-images">

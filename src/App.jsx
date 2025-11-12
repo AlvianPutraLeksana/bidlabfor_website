@@ -3,6 +3,7 @@ import Login from "./page/Login";
 import Dashboard from "./page/Dashboard";
 import Data from "./page/Data";
 import AgendaPerkara from "./page/AgendaPerkara";
+import AboutVisiMisi from "./page/AboutVisiMisi";
 
 function App() {
   const token = localStorage.getItem("token");
@@ -24,6 +25,10 @@ function App() {
       <Route
         path="/agenda-perkara"
         element={token ? <AgendaPerkara /> : <Navigate to="/" replace />}
+      />
+      <Route
+        path="/about-visi-misi"
+        element={token ? <AboutVisiMisi /> : <Navigate to="/" replace />}
       />
     </Routes>
   );
