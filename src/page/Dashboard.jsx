@@ -147,7 +147,7 @@ const Dashboard = () => {
     {
       name: "Komisaris Besar Retno W.",
       role: "Direktur Reserse Kriminal",
-      text: "Dukungan dari Puslabfor sangat membantu dalam mengungkap berbagai kasus kejahatan digital.",
+      text: "Dukungan dari BidLabfor Polda Jateng sangat membantu dalam mengungkap berbagai kasus kejahatan digital.",
     },
     {
       name: "Prof. Bambang Hartono",
@@ -284,24 +284,6 @@ const Dashboard = () => {
               </div>
               <div className="monitor-stand"></div>
             </div>
-
-            <div className="data-cards">
-              <div className="data-card">
-                <div className="data-card-icon">⚡</div>
-                <div className="data-card-label">Processing</div>
-                <div className="data-card-value">Real-time</div>
-              </div>
-              <div className="data-card">
-                <div className="data-card-icon">🔒</div>
-                <div className="data-card-label">Security</div>
-                <div className="data-card-value">256-bit</div>
-              </div>
-              <div className="data-card">
-                <div className="data-card-icon">✓</div>
-                <div className="data-card-label">Verified</div>
-                <div className="data-card-value">ISO Certified</div>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -327,8 +309,8 @@ const Dashboard = () => {
           <div className="section-header">
             <h2 className="section-title">Pusat Laboratorium Forensik</h2>
             <p className="section-description">
-              Puslabfor menyediakan berbagai layanan forensik dengan standar
-              internasional untuk mendukung penegakan hukum
+              BidLabfor Polda Jateng menyediakan berbagai layanan forensik
+              dengan standar internasional untuk mendukung penegakan hukum
             </p>
           </div>
 
@@ -394,8 +376,8 @@ const Dashboard = () => {
                       <div className="popup-section highlight">
                         <div className="highlight-box">
                           <strong>LABFOR</strong> (Laboratorium Forensik)
-                          berperan sebagai pelaksana utama Puslabfor dalam
-                          lingkup kawenangan wilayah
+                          berperan sebagai pelaksana utama BidLabfor Polda
+                          Jateng dalam lingkup kawenangan wilayah
                         </div>
                       </div>
                       <div className="popup-section">
@@ -418,7 +400,7 @@ const Dashboard = () => {
                     </div>
                     <div className="popup-body">
                       <div className="popup-section">
-                        <h4>Tugas Pokok Puslabfor:</h4>
+                        <h4>Tugas Pokok BidLabfor Polda Jateng:</h4>
                         <ul className="popup-list">
                           {tugasData.map((item, index) => (
                             <li key={index}>{item}</li>
@@ -437,7 +419,7 @@ const Dashboard = () => {
                     </div>
                     <div className="popup-body">
                       <div className="popup-section">
-                        <h4>Fungsi Utama Puslabfor:</h4>
+                        <h4>Fungsi Utama BidLabfor Polda Jateng:</h4>
                         <ul className="popup-list">
                           {fungsiData.map((item, index) => (
                             <li key={index}>{item}</li>
@@ -456,7 +438,7 @@ const Dashboard = () => {
                     </div>
                     <div className="popup-body">
                       <div className="popup-section">
-                        <h4>Peran Strategis Puslabfor:</h4>
+                        <h4>Peran Strategis BidLabfor Polda Jateng:</h4>
                         <ul className="popup-list">
                           {peranData.map((item, index) => (
                             <li key={index}>{item}</li>
@@ -651,8 +633,13 @@ const Dashboard = () => {
                   className="social-link social-link-twitter"
                   title="Twitter/X"
                 >
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                  <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                   </svg>
                 </a>
               </div>
@@ -666,10 +653,11 @@ const Dashboard = () => {
           <div className="footer-content">
             <div className="footer-logo">
               <img src={puslabforLogo} alt="Logo" />
-              <p>Puslabfor POLRI</p>
+              <p>BidLabfor Polda Jateng</p>
             </div>
             <p className="footer-text">
-              © 2025 Puslabfor POLRI - Bidang Laboratorium Digital Forensik
+              © 2025 BidLabfor Polda Jateng - Bidang Laboratorium Digital
+              Forensik
             </p>
             <p className="footer-tagline">
               Melayani dengan Integritas dan Profesionalisme
