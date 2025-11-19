@@ -6,7 +6,7 @@ import "./AgendaPerkara.css";
 
 const AgendaPerkara = () => {
   // ⚠️ GANTI URL NGROK SESUAI DENGAN BACKEND ANDA
-  const API_BASE_URL = "https://c50fbb92d367.ngrok-free.app";
+  const API_BASE_URL = "https://25fba668882a.ngrok-free.app";
 
   // Setup axios defaults
   axios.defaults.headers.common["ngrok-skip-browser-warning"] = "69420";
@@ -1141,444 +1141,520 @@ const AgendaPerkara = () => {
                 </div>
               )}
               <form className="add-form" onSubmit={handleSubmitForm}>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>No Buku DFAT *</label>
-                    <input
-                      type="text"
-                      name="no_buku_dfat"
-                      value={formData.no_buku_dfat}
-                      onChange={handleFormChange}
-                      placeholder="001/LABFOR/X/2025"
-                      required
-                    />
+                {/* Section 1: Informasi Dasar */}
+                <div className="form-section">
+                  <div className="form-section-header">
+                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <div>
+                      <h4 className="form-section-title">Informasi Dasar</h4>
+                      <p className="form-section-subtitle">Data identitas dan nomor referensi perkara</p>
+                    </div>
                   </div>
-                  <div className="form-group">
-                    <label>Bulan *</label>
-                    <input
-                      type="text"
-                      name="bulan"
-                      value={formData.bulan}
-                      onChange={handleFormChange}
-                      placeholder="Januari"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Asal Surat/Lembaga Pengirim *</label>
-                    <input
-                      type="text"
-                      name="asal_surat_lembaga_pengirim"
-                      value={formData.asal_surat_lembaga_pengirim}
-                      onChange={handleFormChange}
-                      placeholder="Satreskrim Polresta Semarang"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>No Surat Permintaan *</label>
-                    <input
-                      type="text"
-                      name="no_surat_permintaan"
-                      value={formData.no_surat_permintaan}
-                      onChange={handleFormChange}
-                      placeholder="B/222/X/2025/Reskrim"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Tanggal Surat Permintaan *</label>
-                    <input
-                      type="date"
-                      name="tanggal_surat_permintaan"
-                      value={formData.tanggal_surat_permintaan}
-                      onChange={handleFormChange}
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>No Lab *</label>
-                    <input
-                      type="text"
-                      name="no_lab"
-                      value={formData.no_lab}
-                      onChange={handleFormChange}
-                      placeholder="2011/FKF/2025"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>No BB *</label>
-                    <input
-                      type="text"
-                      name="no_bb"
-                      value={formData.no_bb}
-                      onChange={handleFormChange}
-                      placeholder="BB-00111/2025/FKF"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Kasus *</label>
-                    <input
-                      type="text"
-                      name="kasus"
-                      value={formData.kasus}
-                      onChange={handleFormChange}
-                      placeholder="Demo / Perusakan"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Tersangka / Saksi *</label>
-                    <input
-                      type="text"
-                      name="di_sita_dari_tersangka_saksi"
-                      value={formData.di_sita_dari_tersangka_saksi}
-                      onChange={handleFormChange}
-                      placeholder="Ucup"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>No Laporan Polisi *</label>
-                    <input
-                      type="text"
-                      name="no_laporan_polisi"
-                      value={formData.no_laporan_polisi}
-                      onChange={handleFormChange}
-                      placeholder="LP/A/11/IX/2025/SPKT-DIT"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Tanggal Laporan *</label>
-                    <input
-                      type="date"
-                      name="tanggal_laporan"
-                      value={formData.tanggal_laporan}
-                      onChange={handleFormChange}
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Tanggal Masuk Subbid *</label>
-                    <input
-                      type="date"
-                      name="terima_berkas_tanggal_masuk_subbid"
-                      value={formData.terima_berkas_tanggal_masuk_subbid}
-                      onChange={handleFormChange}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Selesai Sesuai BAP *</label>
-                    <input
-                      type="date"
-                      name="selesai_sesuai_bap"
-                      value={formData.selesai_sesuai_bap}
-                      onChange={handleFormChange}
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Arsip Kembali *</label>
-                    <input
-                      type="date"
-                      name="arsip_kembali"
-                      value={formData.arsip_kembali}
-                      onChange={handleFormChange}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Nama Penyidik Pengirim *</label>
-                    <input
-                      type="text"
-                      name="nama_penyidik_pengirim"
-                      value={formData.nama_penyidik_pengirim}
-                      onChange={handleFormChange}
-                      placeholder="Aldi"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>KTP/SIM/NRP Penyidik *</label>
-                    <input
-                      type="text"
-                      name="ktp_sim_nrp_penyidik_pengirim"
-                      value={formData.ktp_sim_nrp_penyidik_pengirim}
-                      onChange={handleFormChange}
-                      placeholder="97870"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>No HP/Telepon Penyidik *</label>
-                    <input
-                      type="text"
-                      name="no_hp_telepon_penyidik_pengirim"
-                      value={formData.no_hp_telepon_penyidik_pengirim}
-                      onChange={handleFormChange}
-                      placeholder="0812-1555-4279"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Nama Petugas Penerima BB *</label>
-                    <input
-                      type="text"
-                      name="nama_petugas_penerima_bb"
-                      value={formData.nama_petugas_penerima_bb}
-                      onChange={handleFormChange}
-                      placeholder="Antony"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>KTP/SIM/NRP Petugas *</label>
-                    <input
-                      type="text"
-                      name="ktp_sim_nrp_petugas"
-                      value={formData.ktp_sim_nrp_petugas}
-                      onChange={handleFormChange}
-                      placeholder="09897"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Jenis BB *</label>
-                    <input
-                      type="text"
-                      name="jenis_bb"
-                      value={formData.jenis_bb}
-                      onChange={handleFormChange}
-                      placeholder="Elektronik"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div style={{ gridColumn: "1 / -1", marginTop: "1rem" }}>
-                  <h4 style={{ marginBottom: "1rem", color: "#3b82f6" }}>
-                    Detail Jumlah Barang Bukti
-                  </h4>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Handphone</label>
+                      <label>No Buku DFAT <span className="required-indicator">*</span></label>
                       <input
-                        type="number"
-                        name="jumlah_bb_handphone"
-                        value={formData.jumlah_bb.handphone}
+                        type="text"
+                        name="no_buku_dfat"
+                        value={formData.no_buku_dfat}
                         onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
+                        placeholder="001/LABFOR/X/2025"
+                        required
                       />
                     </div>
                     <div className="form-group">
-                      <label>SIM Card</label>
+                      <label>Bulan <span className="required-indicator">*</span></label>
                       <input
-                        type="number"
-                        name="jumlah_bb_simcard"
-                        value={formData.jumlah_bb.simcard}
+                        type="text"
+                        name="bulan"
+                        value={formData.bulan}
                         onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label>Memory Ext</label>
-                      <input
-                        type="number"
-                        name="jumlah_bb_memory_ext"
-                        value={formData.jumlah_bb.memory_ext}
-                        onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label>Flash Drive</label>
-                      <input
-                        type="number"
-                        name="jumlah_bb_flash_drive"
-                        value={formData.jumlah_bb.flash_drive}
-                        onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
+                        placeholder="Januari"
+                        required
                       />
                     </div>
                   </div>
-
                   <div className="form-row">
                     <div className="form-group">
-                      <label>HDD/SSD</label>
+                      <label>No Lab <span className="required-indicator">*</span></label>
                       <input
-                        type="number"
-                        name="jumlah_bb_hdd_ssd"
-                        value={formData.jumlah_bb.hdd_ssd}
+                        type="text"
+                        name="no_lab"
+                        value={formData.no_lab}
                         onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
+                        placeholder="2011/FKF/2025"
+                        required
                       />
                     </div>
                     <div className="form-group">
-                      <label>DVR/NVR</label>
+                      <label>No BB <span className="required-indicator">*</span></label>
                       <input
-                        type="number"
-                        name="jumlah_bb_dvr_nvr"
-                        value={formData.jumlah_bb.dvr_nvr}
+                        type="text"
+                        name="no_bb"
+                        value={formData.no_bb}
                         onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label>PC/Laptop</label>
-                      <input
-                        type="number"
-                        name="jumlah_bb_pc_laptop"
-                        value={formData.jumlah_bb.pc_laptop}
-                        onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label>CD/DVD</label>
-                      <input
-                        type="number"
-                        name="jumlah_bb_cd_dvd"
-                        value={formData.jumlah_bb.cd_dvd}
-                        onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label>Lainnya</label>
-                      <input
-                        type="number"
-                        name="jumlah_bb_lainnya"
-                        value={formData.jumlah_bb.lainnya}
-                        onChange={handleFormChange}
-                        min="0"
-                        placeholder="0"
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label>Total BB (Auto-calculated)</label>
-                      <input
-                        type="number"
-                        name="total"
-                        value={formData.total}
-                        readOnly
-                        style={{ background: "rgba(255,255,255,0.1)" }}
+                        placeholder="BB-00111/2025/FKF"
+                        required
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Jumlah BB Renmin *</label>
-                    <input
-                      type="number"
-                      name="jumlah_bb_renmin"
-                      value={formData.jumlah_bb_renmin}
-                      onChange={handleFormChange}
-                      placeholder="1"
-                      min="0"
-                      required
-                    />
+                {/* Section 2: Surat & Laporan */}
+                <div className="form-section">
+                  <div className="form-section-header">
+                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                      <line x1="16" y1="13" x2="8" y2="13" />
+                      <line x1="16" y1="17" x2="8" y2="17" />
+                      <polyline points="10 9 9 9 8 9" />
+                    </svg>
+                    <div>
+                      <h4 className="form-section-title">Surat & Laporan</h4>
+                      <p className="form-section-subtitle">Informasi surat permintaan dan laporan polisi</p>
+                    </div>
                   </div>
-                  <div className="form-group">
-                    <label>Status Kasus *</label>
-                    <select
-                      name="status_kasus"
-                      value={formData.status_kasus}
-                      onChange={handleFormChange}
-                      required
-                    >
-                      <option value="In Progress">In Progress</option>
-                      <option value="Complete">Complete</option>
-                    </select>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Asal Surat/Lembaga Pengirim <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="asal_surat_lembaga_pengirim"
+                        value={formData.asal_surat_lembaga_pengirim}
+                        onChange={handleFormChange}
+                        placeholder="Satreskrim Polresta Semarang"
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>No Surat Permintaan <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="no_surat_permintaan"
+                        value={formData.no_surat_permintaan}
+                        onChange={handleFormChange}
+                        placeholder="B/222/X/2025/Reskrim"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Tanggal Surat Permintaan <span className="required-indicator">*</span></label>
+                      <input
+                        type="date"
+                        name="tanggal_surat_permintaan"
+                        value={formData.tanggal_surat_permintaan}
+                        onChange={handleFormChange}
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>No Laporan Polisi <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="no_laporan_polisi"
+                        value={formData.no_laporan_polisi}
+                        onChange={handleFormChange}
+                        placeholder="LP/A/11/IX/2025/SPKT-DIT"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Tanggal Laporan <span className="required-indicator">*</span></label>
+                      <input
+                        type="date"
+                        name="tanggal_laporan"
+                        value={formData.tanggal_laporan}
+                        onChange={handleFormChange}
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>Tanggal Masuk Subbid <span className="required-indicator">*</span></label>
+                      <input
+                        type="date"
+                        name="terima_berkas_tanggal_masuk_subbid"
+                        value={formData.terima_berkas_tanggal_masuk_subbid}
+                        onChange={handleFormChange}
+                        required
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Prioritas *</label>
-                    <select
-                      name="prioritas"
-                      value={formData.prioritas}
-                      onChange={handleFormChange}
-                      required
-                    >
-                      <option value="Biasa">Biasa</option>
-                      <option value="Atensi">Atensi</option>
-                    </select>
+                {/* Section 3: Informasi Kasus */}
+                <div className="form-section">
+                  <div className="form-section-header">
+                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 6v6l4 2" />
+                    </svg>
+                    <div>
+                      <h4 className="form-section-title">Informasi Kasus</h4>
+                      <p className="form-section-subtitle">Detail kasus dan pihak terkait</p>
+                    </div>
                   </div>
-                  <div className="form-group"></div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Kasus <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="kasus"
+                        value={formData.kasus}
+                        onChange={handleFormChange}
+                        placeholder="Demo / Perusakan"
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>Tersangka / Saksi <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="di_sita_dari_tersangka_saksi"
+                        value={formData.di_sita_dari_tersangka_saksi}
+                        onChange={handleFormChange}
+                        placeholder="Ucup"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Selesai Sesuai BAP <span className="required-indicator">*</span></label>
+                      <input
+                        type="date"
+                        name="selesai_sesuai_bap"
+                        value={formData.selesai_sesuai_bap}
+                        onChange={handleFormChange}
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>Arsip Kembali <span className="required-indicator">*</span></label>
+                      <input
+                        type="date"
+                        name="arsip_kembali"
+                        value={formData.arsip_kembali}
+                        onChange={handleFormChange}
+                        required
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <div className="form-row">
-                  <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                    <label>Keterangan *</label>
-                    <textarea
-                      name="keterangan"
-                      value={formData.keterangan}
-                      onChange={handleFormChange}
-                      placeholder="Ditemukan Informasi"
-                      rows="3"
-                      required
-                      style={{
-                        width: "100%",
-                        padding: "0.75rem 1rem",
-                        background: "rgba(255, 255, 255, 0.05)",
-                        border: "1px solid rgba(59, 130, 246, 0.3)",
-                        borderRadius: "0.5rem",
-                        color: "#fff",
-                        fontSize: "0.875rem",
-                        resize: "vertical",
-                      }}
-                    />
+                {/* Section 4: Data Penyidik */}
+                <div className="form-section">
+                  <div className="form-section-header">
+                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    <div>
+                      <h4 className="form-section-title">Data Penyidik Pengirim</h4>
+                      <p className="form-section-subtitle">Informasi penyidik yang mengirim berkas</p>
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Nama Penyidik Pengirim <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="nama_penyidik_pengirim"
+                        value={formData.nama_penyidik_pengirim}
+                        onChange={handleFormChange}
+                        placeholder="Aldi"
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>KTP/SIM/NRP Penyidik <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="ktp_sim_nrp_penyidik_pengirim"
+                        value={formData.ktp_sim_nrp_penyidik_pengirim}
+                        onChange={handleFormChange}
+                        placeholder="97870"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>No HP/Telepon Penyidik <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="no_hp_telepon_penyidik_pengirim"
+                        value={formData.no_hp_telepon_penyidik_pengirim}
+                        onChange={handleFormChange}
+                        placeholder="0812-1555-4279"
+                        required
+                      />
+                    </div>
+                    <div className="form-group"></div>
+                  </div>
+                </div>
+
+                {/* Section 5: Data Petugas Penerima */}
+                <div className="form-section">
+                  <div className="form-section-header">
+                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+                    </svg>
+                    <div>
+                      <h4 className="form-section-title">Data Petugas Penerima BB</h4>
+                      <p className="form-section-subtitle">Informasi petugas yang menerima barang bukti</p>
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Nama Petugas Penerima BB <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="nama_petugas_penerima_bb"
+                        value={formData.nama_petugas_penerima_bb}
+                        onChange={handleFormChange}
+                        placeholder="Antony"
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>KTP/SIM/NRP Petugas <span className="required-indicator">*</span></label>
+                      <input
+                        type="text"
+                        name="ktp_sim_nrp_petugas"
+                        value={formData.ktp_sim_nrp_petugas}
+                        onChange={handleFormChange}
+                        placeholder="09897"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 6: Barang Bukti */}
+                <div className="form-section">
+                  <div className="form-section-header">
+                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                      <line x1="9" y1="3" x2="9" y2="21" />
+                      <line x1="15" y1="3" x2="15" y2="21" />
+                      <line x1="3" y1="9" x2="21" y2="9" />
+                      <line x1="3" y1="15" x2="21" y2="15" />
+                    </svg>
+                    <div>
+                      <h4 className="form-section-title">Barang Bukti</h4>
+                      <p className="form-section-subtitle">Detail jenis dan jumlah barang bukti yang diterima</p>
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: "1.5rem" }}>
+                    <h5 style={{ marginBottom: "1rem", color: "#60a5fa", fontSize: "0.95rem", fontWeight: 600 }}>
+                      Detail Jumlah Barang Bukti
+                    </h5>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Handphone</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_handphone"
+                          value={formData.jumlah_bb.handphone}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>SIM Card</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_simcard"
+                          value={formData.jumlah_bb.simcard}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Memory Ext</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_memory_ext"
+                          value={formData.jumlah_bb.memory_ext}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Flash Drive</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_flash_drive"
+                          value={formData.jumlah_bb.flash_drive}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>HDD/SSD</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_hdd_ssd"
+                          value={formData.jumlah_bb.hdd_ssd}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>DVR/NVR</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_dvr_nvr"
+                          value={formData.jumlah_bb.dvr_nvr}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>PC/Laptop</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_pc_laptop"
+                          value={formData.jumlah_bb.pc_laptop}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>CD/DVD</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_cd_dvd"
+                          value={formData.jumlah_bb.cd_dvd}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Lainnya</label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_lainnya"
+                          value={formData.jumlah_bb.lainnya}
+                          onChange={handleFormChange}
+                          min="0"
+                          placeholder="0"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Total BB <span style={{ fontSize: "0.75rem", color: "#94a3b8", fontStyle: "italic" }}>(Otomatis)</span></label>
+                        <input
+                          type="number"
+                          name="total"
+                          value={formData.total}
+                          readOnly
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid rgba(59, 130, 246, 0.2)" }}>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Jenis BB <span className="required-indicator">*</span></label>
+                        <input
+                          type="text"
+                          name="jenis_bb"
+                          value={formData.jenis_bb}
+                          onChange={handleFormChange}
+                          placeholder="Elektronik"
+                          required
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Jumlah BB Renmin <span className="required-indicator">*</span></label>
+                        <input
+                          type="number"
+                          name="jumlah_bb_renmin"
+                          value={formData.jumlah_bb_renmin}
+                          onChange={handleFormChange}
+                          placeholder="1"
+                          min="0"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 7: Status & Keterangan */}
+                <div className="form-section">
+                  <div className="form-section-header">
+                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                    </svg>
+                    <div>
+                      <h4 className="form-section-title">Status & Keterangan</h4>
+                      <p className="form-section-subtitle">Status kasus dan informasi tambahan</p>
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Status Kasus <span className="required-indicator">*</span></label>
+                      <select
+                        name="status_kasus"
+                        value={formData.status_kasus}
+                        onChange={handleFormChange}
+                        required
+                      >
+                        <option value="In Progress">In Progress</option>
+                        <option value="Complete">Complete</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Prioritas <span className="required-indicator">*</span></label>
+                      <select
+                        name="prioritas"
+                        value={formData.prioritas}
+                        onChange={handleFormChange}
+                        required
+                      >
+                        <option value="Biasa">Biasa</option>
+                        <option value="Atensi">Atensi</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group" style={{ gridColumn: "1 / -1" }}>
+                      <label>Keterangan <span className="required-indicator">*</span></label>
+                      <textarea
+                        name="keterangan"
+                        value={formData.keterangan}
+                        onChange={handleFormChange}
+                        placeholder="Ditemukan Informasi"
+                        rows="4"
+                        required
+                      />
+                    </div>
                   </div>
                 </div>
 

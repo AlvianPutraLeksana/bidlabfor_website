@@ -261,12 +261,13 @@
 .hero-data {
   position: relative;
   height: 450px;
-  padding-top: 150px;
+  padding-top: 300px;
   overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: 14,11,21,100;
+  justify-content: flex-start; 
 }
+
 
 .hero-overlay {
   position: absolute;
@@ -405,6 +406,7 @@
   }
 }
 
+
 .hero-logo-img {
   width: 100%;
   height: 100%;
@@ -418,8 +420,8 @@
   background: linear-gradient(135deg, #fff, #3b82f6);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  margin-bottom: 1rem;
   text-shadow: 0 0 40px rgba(59, 130, 246, 0.5);
+  margin-top: 4rem;
 }
 
 .hero-subtitle {

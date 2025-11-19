@@ -520,15 +520,16 @@ body {
   background: rgba(37, 99, 235, 0.1);
   border: 1px solid rgba(37, 99, 235, 0.3);
   border-radius: 50px;
-  font-size: 0.875rem;
+  font-size: 0.875rem;  
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--accent-cyan);
   backdrop-filter: blur(10px);
   box-shadow: 0 0 20px var(--glow-blue);
-  margin-bottom: 2rem;
   animation: fadeInDown 0.8s ease-out;
+  position: relative;
+  top: 50px;
 }
 
 @keyframes fadeInDown {

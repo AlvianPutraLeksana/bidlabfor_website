@@ -33,7 +33,7 @@ const Data = () => {
       setError(null);
       const token = localStorage.getItem("token");
 
-      const API_URL = "https://c50fbb92d367.ngrok-free.app/api/agenda-perkara";
+      const API_URL = "https://d71fb154a111.ngrok-free.app/api/agenda-perkara";
 
       console.log("🔄 Fetching from:", API_URL);
       console.log("🔑 Token:", token ? "✅ Available" : "❌ Missing");
@@ -168,39 +168,39 @@ const Data = () => {
   // Mock data untuk testing saat API tidak tersedia
   const loadMockData = () => {
     const mockData = [
-      {
-        no_buku_dfat: "001/LABFOR/X/2025",
-        no_lab: "2021/FKF/2025",
-        kasus: "Demo / Perusakan",
-        asal_surat_lembaga_pengirim: "Satreskrim Polresta Semarang",
-        nama_penyidik_pengirim: "Budi Santoso",
-        tanggal_laporan: "2025-01-15",
-        terima_berkas_tanggal_masuk_subbid: "2025-01-16",
-        status_kasus: "In Progress",
-        prioritas: "Atensi",
-      },
-      {
-        no_buku_dfat: "002/LABFOR/X/2025",
-        no_lab: "2022/FKF/2025",
-        kasus: "Demo / Perusakan",
-        asal_surat_lembaga_pengirim: "Satreskrim Polresta Semarang",
-        nama_penyidik_pengirim: "Fakhry",
-        tanggal_laporan: "2025-02-12",
-        terima_berkas_tanggal_masuk_subbid: "2025-02-12",
-        status_kasus: "In Progress",
-        prioritas: "Biasa",
-      },
-      {
-        no_buku_dfat: "003/LABFOR/X/2025",
-        no_lab: "2023/FKF/2025",
-        kasus: "Pencurian",
-        asal_surat_lembaga_pengirim: "Polsek Tembalang",
-        nama_penyidik_pengirim: "Ahmad Rifai",
-        tanggal_laporan: "2025-03-05",
-        terima_berkas_tanggal_masuk_subbid: "2025-03-06",
-        status_kasus: "Complete",
-        prioritas: "Biasa",
-      },
+      // {
+      //   no_buku_dfat: "001/LABFOR/X/2025",
+      //   no_lab: "2021/FKF/2025",
+      //   kasus: "Demo / Perusakan",
+      //   asal_surat_lembaga_pengirim: "Satreskrim Polresta Semarang",
+      //   nama_penyidik_pengirim: "Budi Santoso",
+      //   tanggal_laporan: "2025-01-15",
+      //   terima_berkas_tanggal_masuk_subbid: "2025-01-16",
+      //   status_kasus: "In Progress",
+      //   prioritas: "Atensi",
+      // },
+      // {
+      //   no_buku_dfat: "002/LABFOR/X/2025",
+      //   no_lab: "2022/FKF/2025",
+      //   kasus: "Demo / Perusakan",
+      //   asal_surat_lembaga_pengirim: "Satreskrim Polresta Semarang",
+      //   nama_penyidik_pengirim: "Fakhry",
+      //   tanggal_laporan: "2025-02-12",
+      //   terima_berkas_tanggal_masuk_subbid: "2025-02-12",
+      //   status_kasus: "In Progress",
+      //   prioritas: "Biasa",
+      // },
+      // {
+      //   no_buku_dfat: "003/LABFOR/X/2025",
+      //   no_lab: "2023/FKF/2025",
+      //   kasus: "Pencurian",
+      //   asal_surat_lembaga_pengirim: "Polsek Tembalang",
+      //   nama_penyidik_pengirim: "Ahmad Rifai",
+      //   tanggal_laporan: "2025-03-05",
+      //   terima_berkas_tanggal_masuk_subbid: "2025-03-06",
+      //   status_kasus: "Complete",
+      //   prioritas: "Biasa",
+      // },
     ];
 
     console.log("🧪 Using mock data:", mockData);
@@ -485,9 +485,6 @@ const Data = () => {
 
         <div className="hero-container">
           <div className="hero-content">
-            <div className="hero-icon">
-              <img src={puslabforLogo} alt="Icon" className="hero-logo-img" />
-            </div>
             <h1 className="hero-title">Data Kasus Forensik</h1>
             <p className="hero-subtitle">
               Informasi dan Statistik Kasus Laboratorium Digital (Real-time)
