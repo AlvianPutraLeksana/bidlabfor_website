@@ -55,7 +55,7 @@ const Navbar = () => {
           <div className="logo-section" onClick={() => navigate("/dashboard")}>
             <img src={puslabforLogo} alt="Logo" className="logo-img" />
             <div className="logo-text">
-              <h2>PusLabFor POLRI</h2>
+              <h2>BidLabfor Polda Jateng</h2>
               <p>Digital Forensik Jawa Tengah</p>
             </div>
           </div>

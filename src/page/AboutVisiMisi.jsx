@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useLayoutEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "./Navbar";
 import "./AboutVisiMisi.css";
@@ -11,6 +11,39 @@ import linkedinLogo from "../assets/linkedin.png";
 const AboutVisiMisi = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("filosofi");
+
+  // Scroll to top when component mounts or route changes
+  useEffect(() => {
+    // Function to scroll to top
+    const scrollToTop = () => {
+      // Scroll window
+      window.scrollTo(0, 0);
+      
+      // Scroll document element (for better browser compatibility)
+      if (document.documentElement) {
+        document.documentElement.scrollTop = 0;
+      }
+      
+      // Scroll body (for better browser compatibility)
+      if (document.body) {
+        document.body.scrollTop = 0;
+      }
+    };
+    
+    // Immediate scroll
+    scrollToTop();
+    
+    // Also scroll after a tiny delay to handle any async rendering
+    const timeoutId = setTimeout(scrollToTop, 0);
+    
+    // Remove hash from URL if present
+    if (window.location.hash) {
+      window.history.replaceState(null, null, window.location.pathname);
+      scrollToTop();
+    }
+    
+    return () => clearTimeout(timeoutId);
+  }, []);
 
   const filosofiContent = [
     "Integritas tinggi dalam setiap pemeriksaan forensik digital",
@@ -77,6 +110,44 @@ const AboutVisiMisi = () => {
         </div>
       </section>
 
+      {/* Filosofi, Visi, Misi Tab Section - Moved to Top */}
+      <section className="tab-section tab-section-top">
+        <div className="container">
+          <div className="tab-header">
+            <button
+              className={`tab-button ${activeTab === "filosofi" ? "active" : ""}`}
+              onClick={() => setActiveTab("filosofi")}
+            >
+              Filosofi
+            </button>
+            <button
+              className={`tab-button ${activeTab === "visi" ? "active" : ""}`}
+              onClick={() => setActiveTab("visi")}
+            >
+              Visi
+            </button>
+            <button
+              className={`tab-button ${activeTab === "misi" ? "active" : ""}`}
+              onClick={() => setActiveTab("misi")}
+            >
+              Misi
+            </button>
+          </div>
+
+          <div className="tab-content">
+            <h2 className="tab-content-title">{getTabTitle()}</h2>
+            <ul className="tab-list">
+              {getTabContent().map((item, index) => (
+                <li key={index}>
+                  <span className="list-number">{index + 1}</span>
+                  <span className="list-text">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
       {/* Mengenal LABFOR Section */}
       <section className="mengenal-labfor-section">
         <div className="container">
@@ -125,44 +196,6 @@ const AboutVisiMisi = () => {
                 </p>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Filosofi, Visi, Misi Tab Section */}
-      <section className="tab-section">
-        <div className="container">
-          <div className="tab-header">
-            <button
-              className={`tab-button ${activeTab === "filosofi" ? "active" : ""}`}
-              onClick={() => setActiveTab("filosofi")}
-            >
-              Filosofi
-            </button>
-            <button
-              className={`tab-button ${activeTab === "visi" ? "active" : ""}`}
-              onClick={() => setActiveTab("visi")}
-            >
-              Visi
-            </button>
-            <button
-              className={`tab-button ${activeTab === "misi" ? "active" : ""}`}
-              onClick={() => setActiveTab("misi")}
-            >
-              Misi
-            </button>
-          </div>
-
-          <div className="tab-content">
-            <h2 className="tab-content-title">{getTabTitle()}</h2>
-            <ul className="tab-list">
-              {getTabContent().map((item, index) => (
-                <li key={index}>
-                  <span className="list-number">{index + 1}</span>
-                  <span className="list-text">{item}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </section>
