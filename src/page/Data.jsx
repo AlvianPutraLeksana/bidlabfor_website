@@ -4,7 +4,6 @@ import Navbar from "./Navbar";
 import puslabforLogo from "../assets/PusLabFor.png";
 
 const Data = () => {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [tableData, setTableData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -369,12 +368,6 @@ const Data = () => {
   const pieSegments = calculatePieSegments();
 
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-
     const observerOptions = {
       threshold: 0.1,
       rootMargin: "0px 0px -100px 0px",
@@ -393,7 +386,6 @@ const Data = () => {
     });
 
     return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
       observer.disconnect();
     };
   }, []);
@@ -437,14 +429,6 @@ const Data = () => {
           </button>
         </div>
       )}
-
-      <div
-        className="cursor-follower"
-        style={{
-          left: `${mousePosition.x}px`,
-          top: `${mousePosition.y}px`,
-        }}
-      />
 
       <div className="floating-shapes">
         {[...Array(10)].map((_, i) => (

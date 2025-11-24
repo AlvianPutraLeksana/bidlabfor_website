@@ -85,50 +85,48 @@ const Dashboard = () => {
       color: "blue",
     },
     {
-      id: "tugas",
-      icon: "💼",
-      title: "Tugas",
-      description: "Pelaksanaan forensik digital",
+      id: "filosofi",
+      icon: "💡",
+      title: "Filosofi",
+      description: "Nilai-nilai dasar organisasi",
       color: "indigo",
     },
     {
-      id: "fungsi",
+      id: "visi",
       icon: "🎯",
-      title: "Fungsi",
-      description: "Analisis & investigasi",
+      title: "Visi",
+      description: "Tujuan dan cita-cita",
       color: "purple",
     },
     {
-      id: "peran",
-      icon: "👥",
-      title: "Peran",
-      description: "Mendukung penegakan hukum",
+      id: "misi",
+      icon: "🚀",
+      title: "Misi",
+      description: "Komitmen dan dedikasi",
       color: "violet",
     },
   ];
 
-  const tugasData = [
-    "Melaksanakan pemeriksaan laboratorium forensik terhadap barang bukti",
-    "Memberikan keterangan ahli di pengadilan",
-    "Melakukan penelitian dan pengembangan di bidang forensik",
-    "Memberikan pelatihan dan pendidikan forensik",
-    "Melakukan kerjasama dengan institusi dalam dan luar negeri",
+  const filosofiData = [
+    "Integritas tinggi dalam setiap pemeriksaan forensik digital",
+    "Profesionalisme dalam memberikan layanan terbaik",
+    "Akurasi dan keakuratan dalam setiap analisis",
+    "Inovasi berkelanjutan dalam teknologi forensik digital",
   ];
 
-  const fungsiData = [
-    "Pelaksanaan pemeriksaan laboratorium forensik",
-    "Pengelolaan barang bukti dan chain of custody",
-    "Penyusunan laporan hasil pemeriksaan forensik",
-    "Pengembangan metode dan teknik pemeriksaan forensik",
-    "Kalibrasi dan pemeliharaan peralatan laboratorium",
+  const visiData = [
+    "Menjadi pusat laboratorium forensik digital terdepan di Indonesia",
+    "Mendukung penegakan hukum melalui bukti digital yang akurat",
+    "Memberikan pelayanan forensik digital dengan standar internasional",
+    "Mengembangkan teknologi dan metodologi forensik digital terkini",
   ];
 
-  const peranData = [
-    "Mendukung proses penyidikan dengan bukti ilmiah",
-    "Memberikan kepastian hukum melalui analisis forensik",
-    "Meningkatkan kualitas penegakan hukum di Indonesia",
-    "Menjadi rujukan nasional dalam bidang forensik",
-    "Berkontribusi dalam pengungkapan kasus-kasus kriminal",
+  const misiData = [
+    "Melaksanakan pemeriksaan laboratorium forensik terhadap barang bukti digital dengan profesionalisme tinggi",
+    "Memberikan keterangan ahli di pengadilan yang objektif dan dapat dipertanggungjawabkan",
+    "Melakukan penelitian dan pengembangan di bidang forensik digital",
+    "Memberikan pelatihan dan pendidikan forensik digital kepada personel dan mitra kerja",
+    "Melakukan kerjasama dengan institusi dalam dan luar negeri untuk pengembangan ilmu forensik digital",
   ];
 
   const statistics = [
@@ -252,23 +250,32 @@ const Dashboard = () => {
           </div>
 
           <div className="hero-visual">
-            <div className="forensic-icons">
-              <div className="icon-float">🔬</div>
-              <div className="icon-float">💻</div>
-              <div className="icon-float">🔐</div>
-              <div className="icon-float">📱</div>
-            </div>
+            <div className="forensic-image-container">
+              {/* Background Pattern - Grid Lines */}
+              <div className="grid-pattern-background">
+                <div className="grid-lines-horizontal">
+                  {[...Array(8)].map((_, i) => (
+                    <div key={`h-${i}`} className="grid-line-h" style={{ top: `${(i + 1) * 12.5}%` }}></div>
+                  ))}
+                </div>
+                <div className="grid-lines-vertical">
+                  {[...Array(8)].map((_, i) => (
+                    <div key={`v-${i}`} className="grid-line-v" style={{ left: `${(i + 1) * 12.5}%` }}></div>
+                  ))}
+                </div>
+              </div>
 
-            <div className="connection-lines">
-              <div className="line"></div>
-              <div className="line"></div>
-              <div className="line"></div>
-            </div>
+              {/* Floating Icons - In Front */}
+              <div className="forensic-icons">
+                <div className="icon-float">🔬</div>
+                <div className="icon-float">💻</div>
+                <div className="icon-float">🔐</div>
+                <div className="icon-float">📱</div>
+              </div>
 
-            <div className="forensic-monitor">
-              <div className="screen-border"></div>
-              <div className="monitor-screen">
-                <div className="screen-slideshow">
+              {/* Main Image */}
+              <div className="forensic-image-wrapper">
+                <div className="image-slideshow">
                   {forensicImages.map((img, index) => (
                     <img
                       key={index}
@@ -280,9 +287,8 @@ const Dashboard = () => {
                     />
                   ))}
                 </div>
-                <div className="screen-overlay"></div>
+                <div className="image-overlay"></div>
               </div>
-              <div className="monitor-stand"></div>
             </div>
           </div>
         </div>
@@ -307,10 +313,10 @@ const Dashboard = () => {
       <main className="main-content">
         <section className="services-section animate-on-scroll">
           <div className="section-header">
-            <h2 className="section-title">Pusat Laboratorium Forensik</h2>
+            <h2 className="section-title">Tentang BidLabfor Polda Jateng</h2>
             <p className="section-description">
-              BidLabfor Polda Jateng menyediakan berbagai layanan forensik
-              dengan standar internasional untuk mendukung penegakan hukum
+              Dasar hukum, filosofi, visi, dan misi yang menjadi landasan
+              dalam memberikan layanan forensik digital dengan standar internasional
             </p>
           </div>
 
@@ -392,17 +398,17 @@ const Dashboard = () => {
                   </>
                 )}
 
-                {hoveredService === "tugas" && (
+                {hoveredService === "filosofi" && (
                   <>
                     <div className="popup-header">
-                      <div className="popup-icon">💼</div>
-                      <h3>Tugas</h3>
+                      <div className="popup-icon">💡</div>
+                      <h3>Filosofi</h3>
                     </div>
                     <div className="popup-body">
                       <div className="popup-section">
-                        <h4>Tugas Pokok BidLabfor Polda Jateng:</h4>
+                        <h4>Filosofi BidLabfor Polda Jateng:</h4>
                         <ul className="popup-list">
-                          {tugasData.map((item, index) => (
+                          {filosofiData.map((item, index) => (
                             <li key={index}>{item}</li>
                           ))}
                         </ul>
@@ -411,17 +417,17 @@ const Dashboard = () => {
                   </>
                 )}
 
-                {hoveredService === "fungsi" && (
+                {hoveredService === "visi" && (
                   <>
                     <div className="popup-header">
                       <div className="popup-icon">🎯</div>
-                      <h3>Fungsi</h3>
+                      <h3>Visi</h3>
                     </div>
                     <div className="popup-body">
                       <div className="popup-section">
-                        <h4>Fungsi Utama BidLabfor Polda Jateng:</h4>
+                        <h4>Visi BidLabfor Polda Jateng:</h4>
                         <ul className="popup-list">
-                          {fungsiData.map((item, index) => (
+                          {visiData.map((item, index) => (
                             <li key={index}>{item}</li>
                           ))}
                         </ul>
@@ -430,17 +436,17 @@ const Dashboard = () => {
                   </>
                 )}
 
-                {hoveredService === "peran" && (
+                {hoveredService === "misi" && (
                   <>
                     <div className="popup-header">
-                      <div className="popup-icon">👥</div>
-                      <h3>Peran</h3>
+                      <div className="popup-icon">🚀</div>
+                      <h3>Misi</h3>
                     </div>
                     <div className="popup-body">
                       <div className="popup-section">
-                        <h4>Peran Strategis BidLabfor Polda Jateng:</h4>
+                        <h4>Misi BidLabfor Polda Jateng:</h4>
                         <ul className="popup-list">
-                          {peranData.map((item, index) => (
+                          {misiData.map((item, index) => (
                             <li key={index}>{item}</li>
                           ))}
                         </ul>
