@@ -6,6 +6,180 @@
   overflow-x: hidden;
 }
 
+/* ===== FLOATING SHAPES BACKGROUND (mirip Data) ===== */
+.floating-shapes {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.shape {
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.15), transparent);
+  filter: blur(60px);
+  animation: float infinite ease-in-out;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  25% {
+    transform: translate(60px, -40px) scale(1.08);
+  }
+  50% {
+    transform: translate(-40px, -70px) scale(0.94);
+  }
+  75% {
+    transform: translate(30px, -30px) scale(1.05);
+  }
+}
+
+/* ===== HERO SECTION (inspirasi Data) ===== */
+.hero-agenda {
+  position: relative;
+  height: 360px;
+  padding-top: 140px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.hero-overlay-agenda {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at top,
+    rgba(59, 130, 246, 0.2),
+    transparent 70%
+  );
+}
+
+.gradient-orb-agenda {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  animation: orbFloat 20s infinite ease-in-out;
+}
+
+.orb-agenda-1 {
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.3), transparent);
+  top: -120px;
+  left: -120px;
+  animation-delay: 0s;
+}
+
+.orb-agenda-2 {
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.3), transparent);
+  top: -150px;
+  right: -180px;
+  animation-delay: 7s;
+}
+
+.orb-agenda-3 {
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.25), transparent);
+  bottom: -120px;
+  left: 45%;
+  transform: translateX(-50%);
+  animation-delay: 14s;
+}
+
+@keyframes orbFloat {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(40px, -50px);
+  }
+  66% {
+    transform: translate(-30px, 30px);
+  }
+}
+
+.particles-agenda {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.particle-agenda {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: rgba(59, 130, 246, 0.65);
+  border-radius: 50%;
+  animation: particleRise infinite ease-in;
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.9);
+}
+
+@keyframes particleRise {
+  0% {
+    transform: translateY(100vh) scale(0);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-120px) scale(1);
+    opacity: 0;
+  }
+}
+
+.hero-container-agenda {
+  position: relative;
+  z-index: 10;
+  max-width: 1200px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 0 1.5rem;
+}
+
+.hero-content-agenda {
+  animation: heroFadeIn 1s ease-out;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.hero-content-agenda .page-title {
+  font-size: 3rem;
+  text-shadow: 0 0 40px rgba(59, 130, 246, 0.5);
+  margin-top: 0.5rem;
+}
+
+.hero-content-agenda .page-subtitle {
+  font-size: 1.1rem;
+  color: #9ca3af;
+}
+
+@keyframes heroFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* ===== NAVBAR ===== */
 .navbar-agenda {
   position: fixed;
@@ -63,6 +237,7 @@
   margin: 0;
   background: linear-gradient(135deg, #3b82f6, #8b5cf6);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -207,8 +382,8 @@
 /* ===== MAIN CONTENT ===== */
 .agenda-content {
   max-width: 1400px;
-  margin: 0 auto;
-  padding: 120px 2rem 4rem;
+  margin: -60px auto 0;
+  padding: 0 2rem 4rem;
   position: relative;
   z-index: 10;
 }
@@ -219,7 +394,7 @@
 }
 
 .header-left {
-  text-align: left;
+  text-align: center;
 }
 
 .page-title {
@@ -227,6 +402,7 @@
   font-weight: 800;
   background: linear-gradient(135deg, #fff, #3b82f6);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   margin: 0 0 0.5rem 0;
 }
@@ -550,10 +726,18 @@
   justify-content: center;
 }
 
+.btn-refresh svg {
+  transition: transform 0.4s ease;
+}
+
 .btn-refresh:hover {
   background: rgba(59, 130, 246, 0.2);
   border-color: rgba(59, 130, 246, 0.5);
-  transform: rotate(180deg);
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.25);
+}
+
+.btn-refresh:hover svg {
+  transform: rotate(200deg) scale(1.08);
 }
 
 /* ===== FILTER INFO ===== */
@@ -1204,6 +1388,28 @@
   font-weight: 600;
 }
 
+/* ===== DETAIL VALUE DISPLAY (untuk modal detail kasus) ===== */
+.detail-value-display {
+  padding: 0.875rem 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 0.625rem;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  word-break: break-word;
+  line-height: 1.5;
+  transition: all 0.3s ease;
+}
+
+.detail-value-display:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
 /* ===== ADD FORM ===== */
 .add-form {
   display: flex;
@@ -1531,12 +1737,36 @@
   width: 100%;
   height: 2px;
   background: linear-gradient(
-    90deg,
+    90deg,  
     transparent,
     #3b82f6,
     #8b5cf6,
     transparent
   );
+}
+
+/* Extend background effect to footer */
+.footer-agenda::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+      circle at 20% 30%,
+      rgba(59, 130, 246, 0.18),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 80% 20%,
+      rgba(139, 92, 246, 0.18),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 50% 80%,
+      rgba(14, 165, 233, 0.14),
+      transparent 50%
+    );
+  pointer-events: none;
+  z-index: 0;
 }
 
 .footer-container {
@@ -1568,6 +1798,7 @@
   font-weight: 700;
   background: linear-gradient(135deg, #3b82f6, #8b5cf6);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   margin: 0;
 }
@@ -1824,6 +2055,18 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ===== ANIMATE ON SCROLL ===== */
+.animate-on-scroll {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animate-on-scroll.visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* ===== PRINT STYLES ===== */
