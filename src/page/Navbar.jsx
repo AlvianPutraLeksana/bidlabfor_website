@@ -9,11 +9,6 @@ const Navbar = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    window.location.href = "/";
-  };
-
   const toggleDropdown = () => {
     setDropdownOpen(!dropdownOpen);
   };
@@ -109,11 +104,6 @@ const Navbar = () => {
                   </button>
                 </div>
               )}
-            </li>
-            <li>
-              <button className="btn-logout" onClick={handleLogout}>
-                Logout
-              </button>
             </li>
           </ul>
         </div>

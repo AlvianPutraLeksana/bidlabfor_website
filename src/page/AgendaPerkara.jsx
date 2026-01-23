@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import puslabforLogo from "../assets/PusLabFor.png";
 import Navbar from "./Navbar";
 import "./AgendaPerkara.css";
 
 const AgendaPerkara = () => {
+  const navigate = useNavigate();
   // ⚠️ GANTI URL NGROK SESUAI DENGAN BACKEND ANDA
-  const API_BASE_URL = "https://9c79cbe21f92.ngrok-free.app";
+  const API_BASE_URL = "https://457dff153447.ngrok-free.app";
 
   // Setup axios defaults
   axios.defaults.headers.common["ngrok-skip-browser-warning"] = "69420";
@@ -70,6 +72,20 @@ const AgendaPerkara = () => {
   });
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+
+  // Auto logout setelah 5 menit berada di halaman AgendaPerkara
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      localStorage.removeItem("token");
+      window.location.href = "/login";
+    }, 5 * 60 * 1000);
+
+    return () => {
+      clearTimeout(timeout);
+      // Saat keluar dari halaman, token dihapus supaya akses berikutnya wajib login lagi
+      localStorage.removeItem("token");
+    };
+  }, []);
 
   // Fetch data from API on component mount
   useEffect(() => {
@@ -396,6 +412,11 @@ const AgendaPerkara = () => {
       prioritas: "Biasa",
     });
     setSubmitError(null);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    navigate("/login");
   };
 
   // ✅ SUBMIT FORM (CREATE OR UPDATE)
@@ -991,6 +1012,10 @@ const AgendaPerkara = () => {
                     clipRule="evenodd"
                   />
                 </svg>
+              </button>
+
+              <button className="btn-logout" onClick={handleLogout}>
+                Logout
               </button>
             </div>
           </div>

@@ -240,12 +240,12 @@ const Dashboard = () => {
                   />
                 </svg>
               </button>
-              <button
+              {/* <button
                 className="btn-secondary btn-glass"
                 onClick={() => navigate("/about-visi-misi")}
               >
                 <span>Pelajari Lebih Lanjut</span>
-              </button>
+              </button> */}
             </div>
           </div>
 
@@ -266,15 +266,15 @@ const Dashboard = () => {
               </div>
 
               {/* Floating Icons - In Front */}
-              <div className="forensic-icons">
+              {/* <div className="forensic-icons">
                 <div className="icon-float">🔬</div>
                 <div className="icon-float">💻</div>
                 <div className="icon-float">🔐</div>
                 <div className="icon-float">📱</div>
-              </div>
+              </div> */}
 
               {/* Main Image */}
-              <div className="forensic-image-wrapper">
+              {/* <div className="forensic-image-wrapper">
                 <div className="image-slideshow">
                   {forensicImages.map((img, index) => (
                     <img
@@ -288,7 +288,7 @@ const Dashboard = () => {
                   ))}
                 </div>
                 <div className="image-overlay"></div>
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
