@@ -278,7 +278,7 @@ const AgendaPerkara = () => {
     return "Biasa";
   };
 
-  // ✅ HELPER: Format Date
+  // ✅ HELPER: Format Date for Display
   const formatDate = (dateString) => {
     if (!dateString) return "-";
 
@@ -291,6 +291,40 @@ const AgendaPerkara = () => {
     } catch (error) {
       console.error("Error formatting date:", error);
       return "-";
+    }
+  };
+
+  // ✅ HELPER: Format Date for Input (YYYY-MM-DD)
+  const formatDateForInput = (dateString) => {
+    if (!dateString) return "";
+
+    try {
+      // Handle various date formats from database
+      let date;
+      
+      // If it's already in YYYY-MM-DD format
+      if (typeof dateString === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+        return dateString;
+      }
+      
+      // Try to parse the date
+      date = new Date(dateString);
+      
+      // Check if date is valid
+      if (isNaN(date.getTime())) {
+        console.warn("Invalid date format:", dateString);
+        return "";
+      }
+
+      // Format to YYYY-MM-DD
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      
+      return `${year}-${month}-${day}`;
+    } catch (error) {
+      console.error("Error formatting date for input:", error, dateString);
+      return "";
     }
   };
 
@@ -534,22 +568,25 @@ const AgendaPerkara = () => {
     }
 
     setEditData(fd);
-    setFormData({
+    
+    // Format all date fields for input type="date" (YYYY-MM-DD format)
+    const formattedFormData = {
       no_buku_dfat: fd.no_buku_dfat || "",
       bulan: fd.bulan || "",
       asal_surat_lembaga_pengirim: fd.asal_surat_lembaga_pengirim || "",
       no_surat_permintaan: fd.no_surat_permintaan || "",
-      tanggal_surat_permintaan: fd.tanggal_surat_permintaan || "",
+      tanggal_surat_permintaan: formatDateForInput(fd.tanggal_surat_permintaan),
       no_lab: fd.no_lab || "",
       no_bb: fd.no_bb || "",
       kasus: fd.kasus || "",
       di_sita_dari_tersangka_saksi: fd.di_sita_dari_tersangka_saksi || "",
       no_laporan_polisi: fd.no_laporan_polisi || "",
-      tanggal_laporan: fd.tanggal_laporan || "",
-      terima_berkas_tanggal_masuk_subbid:
-        fd.terima_berkas_tanggal_masuk_subbid || "",
-      selesai_sesuai_bap: fd.selesai_sesuai_bap || "",
-      arsip_kembali: fd.arsip_kembali || "",
+      tanggal_laporan: formatDateForInput(fd.tanggal_laporan),
+      terima_berkas_tanggal_masuk_subbid: formatDateForInput(
+        fd.terima_berkas_tanggal_masuk_subbid
+      ),
+      selesai_sesuai_bap: formatDateForInput(fd.selesai_sesuai_bap),
+      arsip_kembali: formatDateForInput(fd.arsip_kembali),
       nama_penyidik_pengirim: fd.nama_penyidik_pengirim || "",
       ktp_sim_nrp_penyidik_pengirim: fd.ktp_sim_nrp_penyidik_pengirim || "",
       no_hp_telepon_penyidik_pengirim: fd.no_hp_telepon_penyidik_pengirim || "",
@@ -562,7 +599,24 @@ const AgendaPerkara = () => {
       keterangan: fd.keterangan || "",
       status_kasus: fd.status_kasus || "In Progress",
       prioritas: fd.prioritas || "Biasa",
+    };
+
+    console.log("📝 Edit Data - Original dates:", {
+      tanggal_surat_permintaan: fd.tanggal_surat_permintaan,
+      tanggal_laporan: fd.tanggal_laporan,
+      terima_berkas_tanggal_masuk_subbid: fd.terima_berkas_tanggal_masuk_subbid,
+      selesai_sesuai_bap: fd.selesai_sesuai_bap,
+      arsip_kembali: fd.arsip_kembali,
     });
+    console.log("📝 Edit Data - Formatted dates:", {
+      tanggal_surat_permintaan: formattedFormData.tanggal_surat_permintaan,
+      tanggal_laporan: formattedFormData.tanggal_laporan,
+      terima_berkas_tanggal_masuk_subbid: formattedFormData.terima_berkas_tanggal_masuk_subbid,
+      selesai_sesuai_bap: formattedFormData.selesai_sesuai_bap,
+      arsip_kembali: formattedFormData.arsip_kembali,
+    });
+
+    setFormData(formattedFormData);
     setIsEditMode(true);
     setShowAddModal(true);
     setSelectedCase(null);
