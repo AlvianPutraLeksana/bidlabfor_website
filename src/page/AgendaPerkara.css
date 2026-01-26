@@ -1857,6 +1857,38 @@
   }
 }
 
+/* ===== TABLET RESPONSIVE (768px - 1024px) ===== */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .header-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* Two columns for tablet */
+    gap: 0.875rem;
+  }
+
+  .search-box {
+    grid-column: 1 / -1; /* Search box takes full width */
+    width: 100%;
+  }
+
+  .filter-dropdown,
+  .export-dropdown {
+    width: 100%;
+  }
+
+  .btn-filter,
+  .btn-export,
+  .btn-add-data,
+  .btn-refresh,
+  .btn-logout {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .btn-add-data {
+    grid-column: 1 / -1; /* Add Data button takes full width */
+  }
+}
+
 @media (max-width: 768px) {
   .navbar-content {
     flex-direction: column;
@@ -1887,7 +1919,11 @@
   }
 
   .table-container {
-    padding: 1.5rem;
+    padding: 1.5rem 1rem; /* Better padding for mobile */
+  }
+
+  .table-header {
+    margin-bottom: 1.5rem;
   }
 
   .table-wrapper {
@@ -1898,19 +1934,29 @@
   .header-actions {
     flex-direction: column;
     width: 100%;
+    gap: 0.75rem; /* Increased gap between buttons */
   }
 
   .search-box {
     width: 100%;
     min-width: auto;
+    margin-bottom: 0.5rem;
   }
 
   .btn-filter,
   .btn-export,
   .btn-add-data,
-  .btn-refresh {
+  .btn-refresh,
+  .btn-logout {
     width: 100%;
     justify-content: center;
+    padding: 0.875rem 1.5rem; /* Consistent padding */
+    font-size: 0.9rem; /* Slightly smaller font for mobile */
+  }
+
+  .filter-dropdown,
+  .export-dropdown {
+    width: 100%;
   }
 
   .filter-menu,
@@ -1918,6 +1964,10 @@
     left: 0;
     right: 0;
     min-width: auto;
+    width: calc(100% - 2rem); /* Account for container padding */
+    margin: 0.5rem 0;
+    max-height: 70vh;
+    overflow-y: auto;
   }
 
   .table-wrapper {
@@ -1979,6 +2029,19 @@
 }
 
 @media (max-width: 480px) {
+  .header-actions {
+    gap: 0.625rem; /* Slightly smaller gap for very small screens */
+  }
+
+  .btn-filter,
+  .btn-export,
+  .btn-add-data,
+  .btn-refresh,
+  .btn-logout {
+    padding: 0.75rem 1.25rem;
+    font-size: 0.85rem;
+  }
+
   .page-title {
     font-size: 1.75rem;
   }

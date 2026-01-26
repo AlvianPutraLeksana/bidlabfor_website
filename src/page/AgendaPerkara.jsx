@@ -8,8 +8,7 @@ import "./AgendaPerkara.css";
 const AgendaPerkara = () => {
   const navigate = useNavigate();
   // ⚠️ GANTI URL NGROK SESUAI DENGAN BACKEND ANDA
-  const API_BASE_URL = "https://457dff153447.ngrok-free.app";
-
+  const API_BASE_URL = "https://f380614c0ae4.ngrok-free.app";
   // Setup axios defaults
   axios.defaults.headers.common["ngrok-skip-browser-warning"] = "69420";
   axios.defaults.headers.common["Accept"] = "application/json";

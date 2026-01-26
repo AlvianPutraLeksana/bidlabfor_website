@@ -505,7 +505,8 @@ body {
   box-shadow: 0 0 20px var(--glow-blue);
   animation: fadeInDown 0.8s ease-out;
   position: relative;
-  top: 50px;
+  margin-top: 0;
+  margin-bottom: 1rem;
 }
 
 @keyframes fadeInDown {
@@ -523,6 +524,7 @@ body {
   font-size: clamp(2.5rem, 8vw, 5rem);
   font-weight: 900;
   line-height: 1.1;
+  margin-top: 0;
   margin-bottom: 1.5rem;
   letter-spacing: -0.02em;
   animation: fadeInUp 0.8s ease-out 0.2s backwards;
@@ -556,6 +558,7 @@ body {
   font-size: clamp(1rem, 2vw, 1.25rem);
   color: var(--gray-300);
   line-height: 1.8;
+  margin-top: 0;
   margin-bottom: 3rem;
   max-width: 700px;
   animation: fadeInUp 0.8s ease-out 0.4s backwards;
