@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import puslabforLogo from "../assets/PusLabFor.png";
 import Navbar from "./Navbar";
 import "./AgendaPerkara.css";
 
 const AgendaPerkara = () => {
+  const navigate = useNavigate();
   // ⚠️ GANTI URL NGROK SESUAI DENGAN BACKEND ANDA
-  const API_BASE_URL = "https://25fba668882a.ngrok-free.app";
-
+  const API_BASE_URL = "https://f380614c0ae4.ngrok-free.app";
   // Setup axios defaults
   axios.defaults.headers.common["ngrok-skip-browser-warning"] = "69420";
   axios.defaults.headers.common["Accept"] = "application/json";
@@ -26,6 +27,8 @@ const AgendaPerkara = () => {
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editData, setEditData] = useState(null);
 
   // ✅ FORM DATA STATE - SESUAI DENGAN DATABASE FIELD
   const [formData, setFormData] = useState({
@@ -68,6 +71,20 @@ const AgendaPerkara = () => {
   });
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+
+  // Auto logout setelah 5 menit berada di halaman AgendaPerkara
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      localStorage.removeItem("token");
+      window.location.href = "/login";
+    }, 5 * 60 * 1000);
+
+    return () => {
+      clearTimeout(timeout);
+      // Saat keluar dari halaman, token dihapus supaya akses berikutnya wajib login lagi
+      localStorage.removeItem("token");
+    };
+  }, []);
 
   // Fetch data from API on component mount
   useEffect(() => {
@@ -327,29 +344,26 @@ const AgendaPerkara = () => {
   const handleFormChange = (e) => {
     const { name, value, type } = e.target;
 
-    if (name.startsWith("jumlah_bb_")) {
+    // Handle jumlah_bb object fields (detail BB)
+    if (name.startsWith("jumlah_bb_") && name !== "jumlah_bb_renmin") {
       const bbKey = name.replace("jumlah_bb_", "");
-      setFormData((prev) => ({
-        ...prev,
-        jumlah_bb: {
+      setFormData((prev) => {
+        const newJumlahBB = {
           ...prev.jumlah_bb,
           [bbKey]: parseInt(value) || 0,
-        },
-      }));
-
-      const newJumlahBB = {
-        ...formData.jumlah_bb,
-        [bbKey]: parseInt(value) || 0,
-      };
-      const total = Object.values(newJumlahBB).reduce(
-        (sum, val) => sum + val,
-        0
-      );
-      setFormData((prev) => ({
-        ...prev,
-        total: total,
-      }));
+        };
+        const total = Object.values(newJumlahBB).reduce(
+          (sum, val) => sum + val,
+          0
+        );
+        return {
+          ...prev,
+          jumlah_bb: newJumlahBB,
+          total: total,
+        };
+      });
     } else {
+      // Handle regular fields including jumlah_bb_renmin
       setFormData((prev) => ({
         ...prev,
         [name]: type === "number" ? parseInt(value) || 0 : value,
@@ -399,7 +413,12 @@ const AgendaPerkara = () => {
     setSubmitError(null);
   };
 
-  // ✅ SUBMIT FORM
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    navigate("/login");
+  };
+
+  // ✅ SUBMIT FORM (CREATE OR UPDATE)
   const handleSubmitForm = async (e) => {
     e.preventDefault();
     setSubmitLoading(true);
@@ -414,24 +433,41 @@ const AgendaPerkara = () => {
 
       console.log("📤 Mengirim data:", formData);
 
-      const response = await axios.post(
-        `${API_BASE_URL}/api/agenda-perkara`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      console.log("✅ Response dari server:", response.data);
+      let response;
+      if (isEditMode && editData && editData.id) {
+        // UPDATE existing data
+        response = await axios.put(
+          `${API_BASE_URL}/api/agenda-perkara/${editData.id}`,
+          formData,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+        console.log("✅ Response UPDATE dari server:", response.data);
+        alert("✅ Data berhasil diupdate!");
+      } else {
+        // CREATE new data
+        response = await axios.post(
+          `${API_BASE_URL}/api/agenda-perkara`,
+          formData,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+        console.log("✅ Response CREATE dari server:", response.data);
+        alert("✅ Data berhasil ditambahkan!");
+      }
 
       await fetchAgendaPerkara();
 
       setShowAddModal(false);
+      setIsEditMode(false);
+      setEditData(null);
       resetForm();
-
-      alert("✅ Data berhasil ditambahkan!");
     } catch (err) {
       console.error("❌ Error submitting form:", err);
 
@@ -463,7 +499,73 @@ const AgendaPerkara = () => {
 
   const handleCloseModal = () => {
     setShowAddModal(false);
+    setIsEditMode(false);
+    setEditData(null);
     resetForm();
+  };
+
+  // ✅ HANDLE EDIT
+  const handleEditCase = (caseData) => {
+    const fd = caseData.fullData || {};
+
+    // Parse jumlah_bb if it's a string
+    let parsedJumlahBB = {
+      handphone: 0,
+      simcard: 0,
+      memory_ext: 0,
+      flash_drive: 0,
+      hdd_ssd: 0,
+      dvr_nvr: 0,
+      pc_laptop: 0,
+      cd_dvd: 0,
+      lainnya: 0,
+    };
+
+    if (fd.jumlah_bb) {
+      if (typeof fd.jumlah_bb === "object" && !Array.isArray(fd.jumlah_bb)) {
+        parsedJumlahBB = { ...parsedJumlahBB, ...fd.jumlah_bb };
+      } else if (typeof fd.jumlah_bb === "string") {
+        try {
+          parsedJumlahBB = { ...parsedJumlahBB, ...JSON.parse(fd.jumlah_bb) };
+        } catch (error) {
+          console.log("Failed to parse jumlah_bb:", error);
+        }
+      }
+    }
+
+    setEditData(fd);
+    setFormData({
+      no_buku_dfat: fd.no_buku_dfat || "",
+      bulan: fd.bulan || "",
+      asal_surat_lembaga_pengirim: fd.asal_surat_lembaga_pengirim || "",
+      no_surat_permintaan: fd.no_surat_permintaan || "",
+      tanggal_surat_permintaan: fd.tanggal_surat_permintaan || "",
+      no_lab: fd.no_lab || "",
+      no_bb: fd.no_bb || "",
+      kasus: fd.kasus || "",
+      di_sita_dari_tersangka_saksi: fd.di_sita_dari_tersangka_saksi || "",
+      no_laporan_polisi: fd.no_laporan_polisi || "",
+      tanggal_laporan: fd.tanggal_laporan || "",
+      terima_berkas_tanggal_masuk_subbid:
+        fd.terima_berkas_tanggal_masuk_subbid || "",
+      selesai_sesuai_bap: fd.selesai_sesuai_bap || "",
+      arsip_kembali: fd.arsip_kembali || "",
+      nama_penyidik_pengirim: fd.nama_penyidik_pengirim || "",
+      ktp_sim_nrp_penyidik_pengirim: fd.ktp_sim_nrp_penyidik_pengirim || "",
+      no_hp_telepon_penyidik_pengirim: fd.no_hp_telepon_penyidik_pengirim || "",
+      nama_petugas_penerima_bb: fd.nama_petugas_penerima_bb || "",
+      ktp_sim_nrp_petugas: fd.ktp_sim_nrp_petugas || "",
+      jumlah_bb: parsedJumlahBB,
+      jenis_bb: fd.jenis_bb || "",
+      total: fd.total || 0,
+      jumlah_bb_renmin: fd.jumlah_bb_renmin || 0,
+      keterangan: fd.keterangan || "",
+      status_kasus: fd.status_kasus || "In Progress",
+      prioritas: fd.prioritas || "Biasa",
+    });
+    setIsEditMode(true);
+    setShowAddModal(true);
+    setSelectedCase(null);
   };
 
   // ✅ EXPORT FUNCTIONS
@@ -669,22 +771,84 @@ const AgendaPerkara = () => {
   console.log("🖥️ RENDER - loading:", loading);
   console.log("🖥️ RENDER - error:", error);
 
+  // Animasi muncul elemen saat discroll (mirip Data.jsx)
+  useEffect(() => {
+    const observerOptions = {
+      threshold: 0.12,
+      rootMargin: "0px 0px -80px 0px",
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+        }
+      });
+    }, observerOptions);
+
+    const targets = document.querySelectorAll(".animate-on-scroll");
+    targets.forEach((el) => observer.observe(el));
+
+    return () => {
+      targets.forEach((el) => observer.unobserve(el));
+      observer.disconnect();
+    };
+  }, [displayData, showAddModal, selectedCase]);
+
   return (
     <div className="agenda-wrapper">
+      {/* Floating Shapes Background */}
+      <div className="floating-shapes">
+        {[...Array(12)].map((_, i) => (
+          <div
+            key={i}
+            className="shape"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${Math.random() * 10}s`,
+              animationDuration: `${15 + Math.random() * 10}s`,
+            }}
+          />
+        ))}
+      </div>
+
       {/* ✅ Navbar Component */}
       <Navbar />
 
-      <main className="agenda-content">
-        <div className="agenda-header">
-          <div className="header-left">
+      {/* Hero Section */}
+      <section className="hero-agenda">
+        <div className="hero-overlay-agenda">
+          <div className="gradient-orb-agenda orb-agenda-1" />
+          <div className="gradient-orb-agenda orb-agenda-2" />
+          <div className="gradient-orb-agenda orb-agenda-3" />
+          <div className="particles-agenda">
+            {[...Array(22)].map((_, i) => (
+              <div
+                key={i}
+                className="particle-agenda"
+                style={{
+                  left: `${Math.random() * 100}%`,
+                  animationDelay: `${i * 0.18}s`,
+                  animationDuration: `${3 + Math.random() * 4}s`,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="hero-container-agenda">
+          <div className="hero-content-agenda animate-on-scroll">
             <h1 className="page-title">Agenda Perkara</h1>
             <p className="page-subtitle">
               Daftar agenda perkara laboratorium forensik digital
             </p>
           </div>
         </div>
+      </section>
 
-        <div className="table-container">
+      <main className="agenda-content">
+        <div className="table-container animate-on-scroll">
           <div className="table-header">
             <div className="header-actions">
               <div className="search-box">
@@ -848,6 +1012,10 @@ const AgendaPerkara = () => {
                   />
                 </svg>
               </button>
+
+              <button className="btn-logout" onClick={handleLogout}>
+                Logout
+              </button>
             </div>
           </div>
 
@@ -991,7 +1159,11 @@ const AgendaPerkara = () => {
       {/* Modal Detail Case */}
       {selectedCase && (
         <div className="modal-overlay" onClick={() => setSelectedCase(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-content modal-large"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxHeight: "90vh", overflowY: "auto" }}
+          >
             <button
               className="modal-close"
               onClick={() => setSelectedCase(null)}
@@ -1003,92 +1175,596 @@ const AgendaPerkara = () => {
               <span className="case-id-modal">{selectedCase.id}</span>
             </div>
             <div className="modal-body">
-              <div className="detail-row">
-                <span className="detail-label">No Buku DFAT:</span>
-                <span className="detail-value">
-                  {selectedCase.fullData?.no_buku_dfat || "-"}
-                </span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">No Lab:</span>
-                <span className="detail-value">{selectedCase.id}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Jenis Kasus:</span>
-                <span className="detail-value">{selectedCase.jenis}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Tanggal Laporan:</span>
-                <span className="detail-value">{selectedCase.tanggal}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Status:</span>
-                <span
-                  className={`status-badge ${
-                    selectedCase.status === "PROSES"
-                      ? "status-proses"
-                      : "status-selesai"
-                  }`}
-                >
-                  {selectedCase.status}
-                </span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Prioritas:</span>
-                <span
-                  className={`priority-badge ${
-                    selectedCase.priority.toUpperCase() === "ATENSI"
-                      ? "priority-atensi"
-                      : "priority-biasa"
-                  }`}
-                >
-                  {selectedCase.priority}
-                </span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Penyidik:</span>
-                <span className="detail-value">{selectedCase.petugas}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Tersangka/Saksi:</span>
-                <span className="detail-value">
-                  {selectedCase.fullData?.di_sita_dari_tersangka_saksi || "-"}
-                </span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Total BB:</span>
-                <span className="detail-value">
-                  {selectedCase.totalBB || selectedCase.fullData?.total || "0"}
-                </span>
+              {/* Section 1: Informasi Dasar */}
+              <div className="form-section">
+                <div className="form-section-header">
+                  <svg
+                    className="form-section-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <div>
+                    <h4 className="form-section-title">Informasi Dasar</h4>
+                    <p className="form-section-subtitle">
+                      Data identitas dan nomor referensi perkara
+                    </p>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>No Buku DFAT</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.no_buku_dfat || "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Bulan</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.bulan || "-"}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>No Lab</label>
+                    <div className="detail-value-display">{selectedCase.id}</div>
+                  </div>
+                  <div className="form-group">
+                    <label>No BB</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.no_bb || "-"}
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div
-                style={{
-                  marginTop: "2rem",
-                  paddingTop: "1.5rem",
-                  borderTop: "1px solid rgba(59, 130, 246, 0.2)",
-                  display: "flex",
-                  justifyContent: "center",
-                }}
-              >
-                <button
-                  onClick={() => {
-                    handleExportCaseToPDF(selectedCase);
-                    setSelectedCase(null);
-                  }}
+              {/* Section 2: Surat & Laporan */}
+              <div className="form-section">
+                <div className="form-section-header">
+                  <svg
+                    className="form-section-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
+                  </svg>
+                  <div>
+                    <h4 className="form-section-title">Surat & Laporan</h4>
+                    <p className="form-section-subtitle">
+                      Informasi surat permintaan dan laporan polisi
+                    </p>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Asal Surat/Lembaga Pengirim</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.asal_surat_lembaga_pengirim ||
+                        selectedCase.petugas ||
+                        "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>No Surat Permintaan</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.no_surat_permintaan || "-"}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Tanggal Surat Permintaan</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.tanggal_surat_permintaan
+                        ? formatDate(
+                            selectedCase.fullData.tanggal_surat_permintaan
+                          )
+                        : "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>No Laporan Polisi</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.no_laporan_polisi || "-"}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Tanggal Laporan</label>
+                    <div className="detail-value-display">
+                      {selectedCase.tanggal || "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Tanggal Masuk Subbid</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.terima_berkas_tanggal_masuk_subbid
+                        ? formatDate(
+                            selectedCase.fullData
+                              .terima_berkas_tanggal_masuk_subbid
+                          )
+                        : "-"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Informasi Kasus */}
+              <div className="form-section">
+                <div className="form-section-header">
+                  <svg
+                    className="form-section-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 6v6l4 2" />
+                  </svg>
+                  <div>
+                    <h4 className="form-section-title">Informasi Kasus</h4>
+                    <p className="form-section-subtitle">
+                      Detail kasus dan pihak terkait
+                    </p>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Kasus</label>
+                    <div className="detail-value-display">
+                      {selectedCase.jenis || "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Tersangka / Saksi</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.di_sita_dari_tersangka_saksi ||
+                        "-"}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Selesai Sesuai BAP</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.selesai_sesuai_bap
+                        ? formatDate(selectedCase.fullData.selesai_sesuai_bap)
+                        : "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Arsip Kembali</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.arsip_kembali
+                        ? formatDate(selectedCase.fullData.arsip_kembali)
+                        : "-"}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Status</label>
+                    <div className="detail-value-display">
+                      <span
+                        className={`status-badge ${
+                          selectedCase.status === "PROSES"
+                            ? "status-proses"
+                            : "status-selesai"
+                        }`}
+                      >
+                        {selectedCase.status}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Prioritas</label>
+                    <div className="detail-value-display">
+                      <span
+                        className={`priority-badge ${
+                          selectedCase.priority.toUpperCase() === "ATENSI"
+                            ? "priority-atensi"
+                            : "priority-biasa"
+                        }`}
+                      >
+                        {selectedCase.priority}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 4: Data Penyidik */}
+              <div className="form-section">
+                <div className="form-section-header">
+                  <svg
+                    className="form-section-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                  <div>
+                    <h4 className="form-section-title">
+                      Data Penyidik Pengirim
+                    </h4>
+                    <p className="form-section-subtitle">
+                      Informasi penyidik yang mengirim berkas
+                    </p>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Nama Penyidik Pengirim</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.nama_penyidik_pengirim || "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>KTP/SIM/NRP Penyidik</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.ktp_sim_nrp_penyidik_pengirim ||
+                        "-"}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>No HP/Telepon Penyidik</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData
+                        ?.no_hp_telepon_penyidik_pengirim || "-"}
+                    </div>
+                  </div>
+                  <div className="form-group"></div>
+                </div>
+              </div>
+
+              {/* Section 5: Data Petugas Penerima */}
+              <div className="form-section">
+                <div className="form-section-header">
+                  <svg
+                    className="form-section-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+                  </svg>
+                  <div>
+                    <h4 className="form-section-title">
+                      Data Petugas Penerima BB
+                    </h4>
+                    <p className="form-section-subtitle">
+                      Informasi petugas yang menerima barang bukti
+                    </p>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Nama Petugas Penerima BB</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.nama_petugas_penerima_bb || "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>KTP/SIM/NRP Petugas</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.ktp_sim_nrp_petugas || "-"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 6: Barang Bukti */}
+              <div className="form-section">
+                <div className="form-section-header">
+                  <svg
+                    className="form-section-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <line x1="9" y1="3" x2="9" y2="21" />
+                    <line x1="15" y1="3" x2="15" y2="21" />
+                    <line x1="3" y1="9" x2="21" y2="9" />
+                    <line x1="3" y1="15" x2="21" y2="15" />
+                  </svg>
+                  <div>
+                    <h4 className="form-section-title">Barang Bukti</h4>
+                    <p className="form-section-subtitle">
+                      Detail jenis dan jumlah barang bukti yang diterima
+                    </p>
+                  </div>
+                </div>
+                {selectedCase.fullData?.jumlah_bb && (
+                  <div style={{ marginBottom: "1.5rem" }}>
+                    <h5
+                      style={{
+                        marginBottom: "1rem",
+                        color: "#60a5fa",
+                        fontSize: "0.95rem",
+                        fontWeight: 600,
+                      }}
+                    >
+                      Detail Jumlah Barang Bukti
+                    </h5>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Handphone</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.handphone || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.handphone || 0;
+                          })()}
+                        </div>
+                      </div>
+                      <div className="form-group">
+                        <label>SIM Card</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.simcard || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.simcard || 0;
+                          })()}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Memory Ext</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.memory_ext || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.memory_ext || 0;
+                          })()}
+                        </div>
+                      </div>
+                      <div className="form-group">
+                        <label>Flash Drive</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.flash_drive || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.flash_drive || 0;
+                          })()}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>HDD/SSD</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.hdd_ssd || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.hdd_ssd || 0;
+                          })()}
+                        </div>
+                      </div>
+                      <div className="form-group">
+                        <label>DVR/NVR</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.dvr_nvr || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.dvr_nvr || 0;
+                          })()}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>PC/Laptop</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.pc_laptop || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.pc_laptop || 0;
+                          })()}
+                        </div>
+                      </div>
+                      <div className="form-group">
+                        <label>CD/DVD</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.cd_dvd || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.cd_dvd || 0;
+                          })()}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Lainnya</label>
+                        <div className="detail-value-display">
+                          {(() => {
+                            const jumlahBB =
+                              selectedCase.fullData?.jumlah_bb || {};
+                            if (typeof jumlahBB === "string") {
+                              try {
+                                const parsed = JSON.parse(jumlahBB);
+                                return parsed.lainnya || 0;
+                              } catch {
+                                return 0;
+                              }
+                            }
+                            return jumlahBB.lainnya || 0;
+                          })()}
+                        </div>
+                      </div>
+                      <div className="form-group">
+                        <label>Total BB</label>
+                        <div className="detail-value-display">
+                          {selectedCase.totalBB ||
+                            selectedCase.fullData?.total ||
+                            "0"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div
                   style={{
-                    padding: "0.75rem 2rem",
-                    background: "linear-gradient(135deg, #ef4444, #dc2626)",
-                    border: "none",
-                    color: "white",
-                    borderRadius: "0.75rem",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    transition: "all 0.3s ease",
-                    boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
+                    marginTop: "1rem",
+                    paddingTop: "1rem",
+                    borderTop: "1px solid rgba(59, 130, 246, 0.2)",
+                  }}
+                >
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Jenis BB</label>
+                      <div className="detail-value-display">
+                        {selectedCase.fullData?.jenis_bb || "-"}
+                      </div>
+                    </div>
+                    <div className="form-group">
+                      <label>Jumlah BB Renmin</label>
+                      <div className="detail-value-display">
+                        {selectedCase.fullData?.jumlah_bb_renmin || "0"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 7: Status & Keterangan */}
+              <div className="form-section">
+                <div className="form-section-header">
+                  <svg
+                    className="form-section-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                  </svg>
+                  <div>
+                    <h4 className="form-section-title">
+                      Status & Keterangan
+                    </h4>
+                    <p className="form-section-subtitle">
+                      Status kasus dan informasi tambahan
+                    </p>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div
+                    className="form-group"
+                    style={{ gridColumn: "1 / -1" }}
+                  >
+                    <label>Keterangan</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.keterangan || "-"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={() => setSelectedCase(null)}
+                >
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleEditCase(selectedCase);
+                  }}
+                  className="btn-submit"
+                  style={{
+                    background: "linear-gradient(135deg, #3b82f6, #2563eb)",
                   }}
                 >
                   <svg
@@ -1096,6 +1772,30 @@ const AgendaPerkara = () => {
                     height="20"
                     viewBox="0 0 20 20"
                     fill="currentColor"
+                    style={{ marginRight: "0.5rem" }}
+                  >
+                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                  </svg>
+                  Edit Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportCaseToPDF(selectedCase);
+                    setSelectedCase(null);
+                  }}
+                  className="btn-submit"
+                  style={{
+                    background: "linear-gradient(135deg, #ef4444, #dc2626)",
+                    boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)",
+                  }}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    style={{ marginRight: "0.5rem" }}
                   >
                     <path
                       fillRule="evenodd"
@@ -1111,7 +1811,7 @@ const AgendaPerkara = () => {
         </div>
       )}
 
-      {/* Modal Add New Case */}
+      {/* Modal Add/Edit Case */}
       {showAddModal && (
         <div className="modal-overlay" onClick={handleCloseModal}>
           <div
@@ -1123,7 +1823,11 @@ const AgendaPerkara = () => {
               ×
             </button>
             <div className="modal-header">
-              <h3>Tambah Agenda Perkara Baru</h3>
+              <h3>
+                {isEditMode
+                  ? "Edit Agenda Perkara"
+                  : "Tambah Agenda Perkara Baru"}
+              </h3>
             </div>
             <div className="modal-body">
               {submitError && (
@@ -1144,17 +1848,28 @@ const AgendaPerkara = () => {
                 {/* Section 1: Informasi Dasar */}
                 <div className="form-section">
                   <div className="form-section-header">
-                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      className="form-section-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                     <div>
                       <h4 className="form-section-title">Informasi Dasar</h4>
-                      <p className="form-section-subtitle">Data identitas dan nomor referensi perkara</p>
+                      <p className="form-section-subtitle">
+                        Data identitas dan nomor referensi perkara
+                      </p>
                     </div>
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>No Buku DFAT <span className="required-indicator">*</span></label>
+                      <label>
+                        No Buku DFAT{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="no_buku_dfat"
@@ -1165,7 +1880,9 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>Bulan <span className="required-indicator">*</span></label>
+                      <label>
+                        Bulan <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="bulan"
@@ -1178,7 +1895,9 @@ const AgendaPerkara = () => {
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>No Lab <span className="required-indicator">*</span></label>
+                      <label>
+                        No Lab <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="no_lab"
@@ -1189,7 +1908,9 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>No BB <span className="required-indicator">*</span></label>
+                      <label>
+                        No BB <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="no_bb"
@@ -1205,7 +1926,13 @@ const AgendaPerkara = () => {
                 {/* Section 2: Surat & Laporan */}
                 <div className="form-section">
                   <div className="form-section-header">
-                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      className="form-section-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
                       <polyline points="14 2 14 8 20 8" />
                       <line x1="16" y1="13" x2="8" y2="13" />
@@ -1214,12 +1941,17 @@ const AgendaPerkara = () => {
                     </svg>
                     <div>
                       <h4 className="form-section-title">Surat & Laporan</h4>
-                      <p className="form-section-subtitle">Informasi surat permintaan dan laporan polisi</p>
+                      <p className="form-section-subtitle">
+                        Informasi surat permintaan dan laporan polisi
+                      </p>
                     </div>
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Asal Surat/Lembaga Pengirim <span className="required-indicator">*</span></label>
+                      <label>
+                        Asal Surat/Lembaga Pengirim{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="asal_surat_lembaga_pengirim"
@@ -1230,7 +1962,10 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>No Surat Permintaan <span className="required-indicator">*</span></label>
+                      <label>
+                        No Surat Permintaan{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="no_surat_permintaan"
@@ -1243,7 +1978,10 @@ const AgendaPerkara = () => {
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Tanggal Surat Permintaan <span className="required-indicator">*</span></label>
+                      <label>
+                        Tanggal Surat Permintaan{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="date"
                         name="tanggal_surat_permintaan"
@@ -1253,7 +1991,10 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>No Laporan Polisi <span className="required-indicator">*</span></label>
+                      <label>
+                        No Laporan Polisi{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="no_laporan_polisi"
@@ -1266,7 +2007,10 @@ const AgendaPerkara = () => {
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Tanggal Laporan <span className="required-indicator">*</span></label>
+                      <label>
+                        Tanggal Laporan{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="date"
                         name="tanggal_laporan"
@@ -1276,7 +2020,10 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>Tanggal Masuk Subbid <span className="required-indicator">*</span></label>
+                      <label>
+                        Tanggal Masuk Subbid{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="date"
                         name="terima_berkas_tanggal_masuk_subbid"
@@ -1291,18 +2038,28 @@ const AgendaPerkara = () => {
                 {/* Section 3: Informasi Kasus */}
                 <div className="form-section">
                   <div className="form-section-header">
-                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      className="form-section-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <circle cx="12" cy="12" r="10" />
                       <path d="M12 6v6l4 2" />
                     </svg>
                     <div>
                       <h4 className="form-section-title">Informasi Kasus</h4>
-                      <p className="form-section-subtitle">Detail kasus dan pihak terkait</p>
+                      <p className="form-section-subtitle">
+                        Detail kasus dan pihak terkait
+                      </p>
                     </div>
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Kasus <span className="required-indicator">*</span></label>
+                      <label>
+                        Kasus <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="kasus"
@@ -1313,7 +2070,10 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>Tersangka / Saksi <span className="required-indicator">*</span></label>
+                      <label>
+                        Tersangka / Saksi{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="di_sita_dari_tersangka_saksi"
@@ -1326,7 +2086,10 @@ const AgendaPerkara = () => {
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Selesai Sesuai BAP <span className="required-indicator">*</span></label>
+                      <label>
+                        Selesai Sesuai BAP{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="date"
                         name="selesai_sesuai_bap"
@@ -1336,7 +2099,10 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>Arsip Kembali <span className="required-indicator">*</span></label>
+                      <label>
+                        Arsip Kembali{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="date"
                         name="arsip_kembali"
@@ -1351,18 +2117,31 @@ const AgendaPerkara = () => {
                 {/* Section 4: Data Penyidik */}
                 <div className="form-section">
                   <div className="form-section-header">
-                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      className="form-section-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
                       <circle cx="12" cy="7" r="4" />
                     </svg>
                     <div>
-                      <h4 className="form-section-title">Data Penyidik Pengirim</h4>
-                      <p className="form-section-subtitle">Informasi penyidik yang mengirim berkas</p>
+                      <h4 className="form-section-title">
+                        Data Penyidik Pengirim
+                      </h4>
+                      <p className="form-section-subtitle">
+                        Informasi penyidik yang mengirim berkas
+                      </p>
                     </div>
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Nama Penyidik Pengirim <span className="required-indicator">*</span></label>
+                      <label>
+                        Nama Penyidik Pengirim{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="nama_penyidik_pengirim"
@@ -1373,7 +2152,10 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>KTP/SIM/NRP Penyidik <span className="required-indicator">*</span></label>
+                      <label>
+                        KTP/SIM/NRP Penyidik{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="ktp_sim_nrp_penyidik_pengirim"
@@ -1386,7 +2168,10 @@ const AgendaPerkara = () => {
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>No HP/Telepon Penyidik <span className="required-indicator">*</span></label>
+                      <label>
+                        No HP/Telepon Penyidik{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="no_hp_telepon_penyidik_pengirim"
@@ -1403,19 +2188,32 @@ const AgendaPerkara = () => {
                 {/* Section 5: Data Petugas Penerima */}
                 <div className="form-section">
                   <div className="form-section-header">
-                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      className="form-section-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
                       <circle cx="9" cy="7" r="4" />
                       <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
                     </svg>
                     <div>
-                      <h4 className="form-section-title">Data Petugas Penerima BB</h4>
-                      <p className="form-section-subtitle">Informasi petugas yang menerima barang bukti</p>
+                      <h4 className="form-section-title">
+                        Data Petugas Penerima BB
+                      </h4>
+                      <p className="form-section-subtitle">
+                        Informasi petugas yang menerima barang bukti
+                      </p>
                     </div>
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Nama Petugas Penerima BB <span className="required-indicator">*</span></label>
+                      <label>
+                        Nama Petugas Penerima BB{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="nama_petugas_penerima_bb"
@@ -1426,7 +2224,10 @@ const AgendaPerkara = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>KTP/SIM/NRP Petugas <span className="required-indicator">*</span></label>
+                      <label>
+                        KTP/SIM/NRP Petugas{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <input
                         type="text"
                         name="ktp_sim_nrp_petugas"
@@ -1442,7 +2243,13 @@ const AgendaPerkara = () => {
                 {/* Section 6: Barang Bukti */}
                 <div className="form-section">
                   <div className="form-section-header">
-                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      className="form-section-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
                       <line x1="9" y1="3" x2="9" y2="21" />
                       <line x1="15" y1="3" x2="15" y2="21" />
@@ -1451,11 +2258,20 @@ const AgendaPerkara = () => {
                     </svg>
                     <div>
                       <h4 className="form-section-title">Barang Bukti</h4>
-                      <p className="form-section-subtitle">Detail jenis dan jumlah barang bukti yang diterima</p>
+                      <p className="form-section-subtitle">
+                        Detail jenis dan jumlah barang bukti yang diterima
+                      </p>
                     </div>
                   </div>
                   <div style={{ marginBottom: "1.5rem" }}>
-                    <h5 style={{ marginBottom: "1rem", color: "#60a5fa", fontSize: "0.95rem", fontWeight: 600 }}>
+                    <h5
+                      style={{
+                        marginBottom: "1rem",
+                        color: "#60a5fa",
+                        fontSize: "0.95rem",
+                        fontWeight: 600,
+                      }}
+                    >
                       Detail Jumlah Barang Bukti
                     </h5>
                     <div className="form-row">
@@ -1567,7 +2383,18 @@ const AgendaPerkara = () => {
                         />
                       </div>
                       <div className="form-group">
-                        <label>Total BB <span style={{ fontSize: "0.75rem", color: "#94a3b8", fontStyle: "italic" }}>(Otomatis)</span></label>
+                        <label>
+                          Total BB{" "}
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              color: "#94a3b8",
+                              fontStyle: "italic",
+                            }}
+                          >
+                            (Otomatis)
+                          </span>
+                        </label>
                         <input
                           type="number"
                           name="total"
@@ -1577,10 +2404,18 @@ const AgendaPerkara = () => {
                       </div>
                     </div>
                   </div>
-                  <div style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid rgba(59, 130, 246, 0.2)" }}>
+                  <div
+                    style={{
+                      marginTop: "1rem",
+                      paddingTop: "1rem",
+                      borderTop: "1px solid rgba(59, 130, 246, 0.2)",
+                    }}
+                  >
                     <div className="form-row">
                       <div className="form-group">
-                        <label>Jenis BB <span className="required-indicator">*</span></label>
+                        <label>
+                          Jenis BB <span className="required-indicator">*</span>
+                        </label>
                         <input
                           type="text"
                           name="jenis_bb"
@@ -1591,7 +2426,10 @@ const AgendaPerkara = () => {
                         />
                       </div>
                       <div className="form-group">
-                        <label>Jumlah BB Renmin <span className="required-indicator">*</span></label>
+                        <label>
+                          Jumlah BB Renmin{" "}
+                          <span className="required-indicator">*</span>
+                        </label>
                         <input
                           type="number"
                           name="jumlah_bb_renmin"
@@ -1609,17 +2447,30 @@ const AgendaPerkara = () => {
                 {/* Section 7: Status & Keterangan */}
                 <div className="form-section">
                   <div className="form-section-header">
-                    <svg className="form-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      className="form-section-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                     </svg>
                     <div>
-                      <h4 className="form-section-title">Status & Keterangan</h4>
-                      <p className="form-section-subtitle">Status kasus dan informasi tambahan</p>
+                      <h4 className="form-section-title">
+                        Status & Keterangan
+                      </h4>
+                      <p className="form-section-subtitle">
+                        Status kasus dan informasi tambahan
+                      </p>
                     </div>
                   </div>
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Status Kasus <span className="required-indicator">*</span></label>
+                      <label>
+                        Status Kasus{" "}
+                        <span className="required-indicator">*</span>
+                      </label>
                       <select
                         name="status_kasus"
                         value={formData.status_kasus}
@@ -1631,7 +2482,9 @@ const AgendaPerkara = () => {
                       </select>
                     </div>
                     <div className="form-group">
-                      <label>Prioritas <span className="required-indicator">*</span></label>
+                      <label>
+                        Prioritas <span className="required-indicator">*</span>
+                      </label>
                       <select
                         name="prioritas"
                         value={formData.prioritas}
@@ -1644,8 +2497,13 @@ const AgendaPerkara = () => {
                     </div>
                   </div>
                   <div className="form-row">
-                    <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                      <label>Keterangan <span className="required-indicator">*</span></label>
+                    <div
+                      className="form-group"
+                      style={{ gridColumn: "1 / -1" }}
+                    >
+                      <label>
+                        Keterangan <span className="required-indicator">*</span>
+                      </label>
                       <textarea
                         name="keterangan"
                         value={formData.keterangan}
@@ -1672,7 +2530,13 @@ const AgendaPerkara = () => {
                     className="btn-submit"
                     disabled={submitLoading}
                   >
-                    {submitLoading ? "Menyimpan..." : "Simpan Data"}
+                    {submitLoading
+                      ? isEditMode
+                        ? "Mengupdate..."
+                        : "Menyimpan..."
+                      : isEditMode
+                      ? "Update Data"
+                      : "Simpan Data"}
                   </button>
                 </div>
               </form>

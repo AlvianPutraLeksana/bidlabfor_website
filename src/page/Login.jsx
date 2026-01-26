@@ -20,7 +20,7 @@ const Login = () => {
 
     try {
       const res = await axios.post(
-        "https://25fba668882a.ngrok-free.app/api/login",
+        "https://f380614c0ae4.ngrok-free.app/api/login",
         { email, password },
         {
           headers: {

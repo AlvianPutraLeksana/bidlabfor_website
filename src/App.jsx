@@ -10,26 +10,30 @@ function App() {
 
   return (
     <Routes>
+      {/* Halaman utama langsung ke Dashboard (public) */}
+      <Route path="/" element={<Dashboard />} />
+
+      {/* Alias ke Dashboard */}
+      <Route path="/dashboard" element={<Dashboard />} />
+
+      {/* Halaman login terpisah; kalau sudah login otomatis diarahkan ke dashboard */}
       <Route
-        path="/"
+        path="/login"
         element={token ? <Navigate to="/dashboard" replace /> : <Login />}
       />
-      <Route
-        path="/dashboard"
-        element={token ? <Dashboard /> : <Navigate to="/" replace />}
-      />
-      <Route
-        path="/data"
-        element={token ? <Data /> : <Navigate to="/" replace />}
-      />
+
+      {/* Halaman lain dibiarkan public sesuai desain saat ini */}
+      <Route path="/data" element={<Data />} />
+      <Route path="/about-visi-misi" element={<AboutVisiMisi />} />
+
+      {/* Agenda Perkara: WAJIB LOGIN */}
       <Route
         path="/agenda-perkara"
-        element={token ? <AgendaPerkara /> : <Navigate to="/" replace />}
+        element={token ? <AgendaPerkara /> : <Navigate to="/login" replace />}
       />
-      <Route
-        path="/about-visi-misi"
-        element={token ? <AboutVisiMisi /> : <Navigate to="/" replace />}
-      />
+
+      {/* Fallback: kalau route tidak dikenal, arahkan ke dashboard */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

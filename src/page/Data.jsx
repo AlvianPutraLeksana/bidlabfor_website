@@ -32,7 +32,7 @@ const Data = () => {
       setError(null);
       const token = localStorage.getItem("token");
 
-      const API_URL = "https://d71fb154a111.ngrok-free.app/api/agenda-perkara";
+      const API_URL = "https://f380614c0ae4.ngrok-free.app/api/agenda-perkara";
 
       console.log("🔄 Fetching from:", API_URL);
       console.log("🔑 Token:", token ? "✅ Available" : "❌ Missing");
@@ -251,7 +251,7 @@ const Data = () => {
       total,
       inProgress,
       completed,
-      officers: 15,
+      officers: 7,
     });
   };
 
