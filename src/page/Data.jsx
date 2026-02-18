@@ -32,7 +32,8 @@ const Data = () => {
       setError(null);
       const token = localStorage.getItem("token");
 
-      const API_URL = "https://9c79cbe21f92.ngrok-free.app/api/agenda-perkara";
+      // Menggunakan path relatif agar di-proxy oleh Vite (hindari CORS)
+      const API_URL = "/api/agenda-perkara";
 
       console.log("🔄 Fetching from:", API_URL);
       console.log("🔑 Token:", token ? "✅ Available" : "❌ Missing");
@@ -42,7 +43,6 @@ const Data = () => {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
-          "ngrok-skip-browser-warning": "true",
         },
       });
 
@@ -156,7 +156,7 @@ const Data = () => {
         errorMessage = "Token authentication gagal. Silakan login ulang.";
       } else if (err.message.includes("404")) {
         errorMessage =
-          "Endpoint API tidak ditemukan. Cek URL: /api/agenda-perkara";
+          "Backend/ngrok offline atau endpoint tidak ada. Pastikan backend Laravel dan ngrok berjalan, lalu cek VITE_API_BASE_URL di .env.";
       }
 
       setError(errorMessage);

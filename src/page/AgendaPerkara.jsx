@@ -7,13 +7,8 @@ import "./AgendaPerkara.css";
 
 const AgendaPerkara = () => {
   const navigate = useNavigate();
-  // ⚠️ GANTI URL NGROK SESUAI DENGAN BACKEND ANDA
-  const API_BASE_URL = "https://457dff153447.ngrok-free.app";
-
-  // Setup axios defaults
-  axios.defaults.headers.common["ngrok-skip-browser-warning"] = "69420";
-  axios.defaults.headers.common["Accept"] = "application/json";
-  axios.defaults.headers.common["Content-Type"] = "application/json";
+  // Menggunakan path relatif agar di-proxy oleh Vite (hindari CORS)
+  const API_BASE = "";
 
   const [selectedCase, setSelectedCase] = useState(null);
   const [tableData, setTableData] = useState([]);
@@ -134,10 +129,10 @@ const AgendaPerkara = () => {
 
       console.log(
         "🔄 Fetching data from:",
-        `${API_BASE_URL}/api/agenda-perkara`
+        `${API_BASE}/api/agenda-perkara`
       );
 
-      const response = await axios.get(`${API_BASE_URL}/api/agenda-perkara`, {
+      const response = await axios.get(`${API_BASE}/api/agenda-perkara`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -438,7 +433,7 @@ const AgendaPerkara = () => {
       if (isEditMode && editData && editData.id) {
         // UPDATE existing data
         response = await axios.put(
-          `${API_BASE_URL}/api/agenda-perkara/${editData.id}`,
+          `${API_BASE}/api/agenda-perkara/${editData.id}`,
           formData,
           {
             headers: {
@@ -451,7 +446,7 @@ const AgendaPerkara = () => {
       } else {
         // CREATE new data
         response = await axios.post(
-          `${API_BASE_URL}/api/agenda-perkara`,
+          `${API_BASE}/api/agenda-perkara`,
           formData,
           {
             headers: {

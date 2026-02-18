@@ -19,13 +19,13 @@ const Login = () => {
     setLoading(true);
 
     try {
+      // Menggunakan path relatif agar di-proxy oleh Vite (hindari CORS)
       const res = await axios.post(
-        "https://457dff153447.ngrok-free.app/api/login",
+        "/api/login",
         { email, password },
         {
           headers: {
             "Content-Type": "application/json",
-            "ngrok-skip-browser-warning": "true",
           },
         }
       );
@@ -89,7 +89,14 @@ const Login = () => {
         if (status === 401) {
           setError("Email atau password salah! Silakan coba lagi.");
         } else if (status === 404) {
-          setError("API endpoint tidak ditemukan. Hubungi admin.");
+          const dataStr = typeof data === "string" ? data : (data?.toString?.() || "");
+          const isNgrokOffline =
+            dataStr.includes("ERR_NGROK_3200") || dataStr.includes("is offline");
+          setError(
+            isNgrokOffline
+              ? "Backend/ngrok offline. Jalankan Laravel (php artisan serve) dan ngrok (ngrok http 8000), isi URL ngrok di .env sebagai VITE_API_BASE_URL, lalu restart: npm run dev"
+              : "API endpoint tidak ditemukan. Hubungi admin."
+          );
         } else if (status === 500) {
           setError("Server error. Hubungi admin.");
         } else {
