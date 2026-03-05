@@ -2,25 +2,39 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import puslabforLogo from "../assets/PusLabFor.png";
 import "./Dashboard.css";
+import "./Navbar.css";
 
 const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleDropdown = () => {
-    setDropdownOpen(!dropdownOpen);
+    setDropdownOpen((prev) => !prev);
+  };
+
+  const handleNavigateToDashboard = () => {
+    navigate("/dashboard");
+    setDropdownOpen(false);
+    setIsMobileMenuOpen(false);
   };
 
   const handleNavigateToData = () => {
     navigate("/data");
     setDropdownOpen(false);
+    setIsMobileMenuOpen(false);
   };
 
   const handleNavigateToAgenda = () => {
     navigate("/agenda-perkara");
     setDropdownOpen(false);
+    setIsMobileMenuOpen(false);
+  };
+
+  const toggleMobileMenu = () => {
+    setIsMobileMenuOpen((prev) => !prev);
   };
 
   useEffect(() => {
@@ -29,8 +43,9 @@ const Navbar = () => {
     };
 
     const handleClickOutside = (event) => {
-      if (!event.target.closest(".nav-dropdown")) {
+      if (!event.target.closest(".navbar-astra")) {
         setDropdownOpen(false);
+        setIsMobileMenuOpen(false);
       }
     };
 
@@ -47,7 +62,7 @@ const Navbar = () => {
     <nav className={`navbar-astra ${scrolled ? "scrolled" : ""}`}>
       <div className="navbar-container">
         <div className="navbar-content">
-          <div className="logo-section" onClick={() => navigate("/dashboard")}>
+          <div className="logo-section" onClick={handleNavigateToDashboard}>
             <img src={puslabforLogo} alt="Logo" className="logo-img" />
             <div className="logo-text">
               <h2>BidLabfor Polda Jateng</h2>
@@ -55,13 +70,24 @@ const Navbar = () => {
             </div>
           </div>
 
-          <ul className="nav-menu">
+          <button
+            className={`nav-toggle ${isMobileMenuOpen ? "open" : ""}`}
+            type="button"
+            aria-label="Toggle navigation"
+            onClick={toggleMobileMenu}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+
+          <ul className={`nav-menu ${isMobileMenuOpen ? "open" : ""}`}>
             <li>
               <button
                 className={`nav-link ${
                   location.pathname === "/dashboard" ? "active" : ""
                 }`}
-                onClick={() => navigate("/dashboard")}
+                onClick={handleNavigateToDashboard}
               >
                 Beranda
               </button>

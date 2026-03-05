@@ -114,7 +114,7 @@ body {
 
 .hero-astra {
   position: relative;
-  min-height: 100vh;
+  min-height: 130vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -2083,8 +2083,8 @@ body {
   padding-top: 0;
 }
 
-/* Mobile Responsive - Fix navbar overlap */
-@media (max-width: 768px) {
+/* Mobile / Tablet Responsive - Fix navbar overlap */
+@media (max-width: 1024px) {
   .navbar-astra {
     background: rgba(10, 22, 40, 0.95);
   }

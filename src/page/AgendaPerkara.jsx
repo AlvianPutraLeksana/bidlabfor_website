@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import * as XLSX from "xlsx";
 import puslabforLogo from "../assets/PusLabFor.png";
 import Navbar from "./Navbar";
 import "./AgendaPerkara.css";
@@ -31,12 +32,14 @@ const AgendaPerkara = () => {
     no_buku_dfat: "",
     bulan: "",
     asal_surat_lembaga_pengirim: "",
+    asal_kasus: "",
     no_surat_permintaan: "",
     tanggal_surat_permintaan: "",
     no_lab: "",
     no_bb: "",
     kasus: "",
     di_sita_dari_tersangka_saksi: "",
+    disita_dari: "",
     no_laporan_polisi: "",
     tanggal_laporan: "",
     terima_berkas_tanggal_masuk_subbid: "",
@@ -372,12 +375,14 @@ const AgendaPerkara = () => {
       no_buku_dfat: "",
       bulan: "",
       asal_surat_lembaga_pengirim: "",
+      asal_kasus: "",
       no_surat_permintaan: "",
       tanggal_surat_permintaan: "",
       no_lab: "",
       no_bb: "",
       kasus: "",
       di_sita_dari_tersangka_saksi: "",
+      disita_dari: "",
       no_laporan_polisi: "",
       tanggal_laporan: "",
       terima_berkas_tanggal_masuk_subbid: "",
@@ -427,14 +432,65 @@ const AgendaPerkara = () => {
         throw new Error("Token tidak ditemukan. Silakan login kembali.");
       }
 
-      console.log("📤 Mengirim data:", formData);
+      const toBackendDate = (value) => {
+        if (!value) return null;
+        // Expecting HTML date input format: YYYY-MM-DD
+        const parts = String(value).split("-");
+        if (parts.length === 3) {
+          const [year, month, day] = parts;
+          return `${day}-${month}-${year}`;
+        }
+        return value;
+      };
+
+      const generateNo = () => {
+        const base =
+          formData.no_buku_dfat ||
+          formData.no_lab ||
+          `${formData.bulan || "BLN"}-${new Date().getFullYear()}-${Date.now()}`;
+        return String(base);
+      };
+
+      const existingNoFromEdit =
+        (editData && editData.fullData && editData.fullData.no) ||
+        (editData && editData.no) ||
+        null;
+
+      const basePayload = {
+        ...formData,
+        // Laravel expects d-m-Y
+        tanggal_surat_permintaan: toBackendDate(
+          formData.tanggal_surat_permintaan
+        ),
+        tanggal_laporan: toBackendDate(formData.tanggal_laporan),
+        terima_berkas_tanggal_masuk_subbid: toBackendDate(
+          formData.terima_berkas_tanggal_masuk_subbid
+        ),
+        selesai_sesuai_bap: toBackendDate(formData.selesai_sesuai_bap),
+        arsip_kembali: toBackendDate(formData.arsip_kembali),
+      };
+
+      // Backend mewajibkan field "no" (string) dan menjadi PRIMARY KEY.
+      // - CREATE: generate nilai unik berbasis no_buku_dfat / no_lab / timestamp.
+      // - UPDATE: pakai nilai "no" lama dari data yang diedit.
+      const finalNo =
+        isEditMode && editData && editData.id && existingNoFromEdit !== null
+          ? String(existingNoFromEdit)
+          : generateNo();
+
+      const payload = {
+        ...basePayload,
+        no: finalNo,
+      };
+
+      console.log("📤 Mengirim data ke backend:", payload);
 
       let response;
       if (isEditMode && editData && editData.id) {
         // UPDATE existing data
         response = await axios.put(
           `${API_BASE}/api/agenda-perkara/${editData.id}`,
-          formData,
+          payload,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -447,7 +503,7 @@ const AgendaPerkara = () => {
         // CREATE new data
         response = await axios.post(
           `${API_BASE}/api/agenda-perkara`,
-          formData,
+          payload,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -534,12 +590,14 @@ const AgendaPerkara = () => {
       no_buku_dfat: fd.no_buku_dfat || "",
       bulan: fd.bulan || "",
       asal_surat_lembaga_pengirim: fd.asal_surat_lembaga_pengirim || "",
+      asal_kasus: fd.asal_kasus || "",
       no_surat_permintaan: fd.no_surat_permintaan || "",
       tanggal_surat_permintaan: fd.tanggal_surat_permintaan || "",
       no_lab: fd.no_lab || "",
       no_bb: fd.no_bb || "",
       kasus: fd.kasus || "",
       di_sita_dari_tersangka_saksi: fd.di_sita_dari_tersangka_saksi || "",
+      disita_dari: fd.disita_dari || "",
       no_laporan_polisi: fd.no_laporan_polisi || "",
       tanggal_laporan: fd.tanggal_laporan || "",
       terima_berkas_tanggal_masuk_subbid:
@@ -568,90 +626,318 @@ const AgendaPerkara = () => {
   const handleExport = (format) => {
     const dataToExport = filteredData.length > 0 ? filteredData : tableData;
 
-    if (format === "excel") {
-      exportToExcel(dataToExport);
+    if (format === "xlsx") {
+      exportToXlsx(dataToExport);
+      setShowExportMenu(false);
+      return;
+    }
+
+    if (format === "csv") {
+      exportToCsv(dataToExport);
+      setShowExportMenu(false);
+      return;
+    }
+
+    if (format === "both") {
+      exportToXlsx(dataToExport);
+      exportToCsv(dataToExport);
       setShowExportMenu(false);
     }
   };
 
-  const exportToExcel = (data) => {
-    const headers = [
-      "No Buku DFAT",
-      "Bulan",
-      "Asal Surat/Lembaga Pengirim",
-      "No Surat Permintaan",
-      "Tanggal Surat Permintaan",
-      "No Lab",
-      "No BB",
-      "Kasus",
-      "Tersangka/Saksi",
-      "No Laporan Polisi",
-      "Tanggal Laporan",
-      "Tanggal Masuk Subbid",
-      "Selesai Sesuai BAP",
-      "Arsip Kembali",
-      "Nama Penyidik",
-      "KTP/SIM/NRP Penyidik",
-      "No HP Penyidik",
-      "Nama Petugas Penerima BB",
-      "KTP/SIM/NRP Petugas",
-      "Total BB",
-      "Jenis BB",
-      "BB Renmin",
-      "Keterangan",
-      "Status",
-      "Prioritas",
+  const exportToXlsx = (data) => {
+    const year = new Date().getFullYear();
+    const title = `DATA KASUS KOMPUTER FORENSIK ${year}`;
+
+    const toDateStr = (value) => {
+      if (!value) return "";
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return String(value);
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    };
+
+    const getJumlahBB = (fd) => {
+      const empty = {
+        handphone: 0,
+        simcard: 0,
+        memory_ext: 0,
+        flash_drive: 0,
+        hdd_ssd: 0,
+        dvr_nvr: 0,
+        pc_laptop: 0,
+        cd_dvd: 0,
+        lainnya: 0,
+      };
+
+      if (!fd?.jumlah_bb) return empty;
+      if (typeof fd.jumlah_bb === "object" && !Array.isArray(fd.jumlah_bb)) {
+        return { ...empty, ...fd.jumlah_bb };
+      }
+      if (typeof fd.jumlah_bb === "string") {
+        try {
+          const parsed = JSON.parse(fd.jumlah_bb);
+          if (typeof parsed === "object" && parsed && !Array.isArray(parsed)) {
+            return { ...empty, ...parsed };
+          }
+        } catch {
+          // ignore
+        }
+      }
+      return empty;
+    };
+
+    // Column layout follows the provided Excel example image
+    const cols = [
+      { label: "No", wch: 4 },
+      { label: "Bulan", wch: 10 },
+      { label: "No Surat Permintaan", wch: 24 },
+      { label: "Tanggal Surat Permintaan", wch: 20 },
+      { label: "No. Lab", wch: 14 },
+      { label: "Selesai sesuai BAP", wch: 18 },
+      { label: "Arsip Kembali", wch: 14 },
+      { label: "LP", wch: 18 },
+      // Jumlah BB group (9 columns)
+      { label: "HP", wch: 8 },
+      { label: "SIM", wch: 8 },
+      { label: "MEM-EXT", wch: 10 },
+      { label: "FLASHDRIVE", wch: 12 },
+      { label: "HDD/SSD", wch: 10 },
+      { label: "DVR/NVR", wch: 10 },
+      { label: "PC/LAPTOP", wch: 12 },
+      { label: "CD/DVD", wch: 10 },
+      { label: "LAINNYA", wch: 10 },
+      { label: "Jumlah BB Renmin", wch: 16 },
+      { label: "KET", wch: 20 },
     ];
 
-    const csvContent = [
-      headers.join(","),
-      ...data.map((row) => {
+    // Build AoA with title + 2-level header (merged)
+    const headerRowTop = [
+      "No",
+      "Bulan",
+      "No Surat Permintaan",
+      "Tanggal Surat Permintaan",
+      "No. Lab",
+      "Selesai sesuai BAP",
+      "Arsip Kembali",
+      "LP",
+      "Jumlah BB",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Jumlah BB Renmin",
+      "KET",
+    ];
+
+    const headerRowSub = [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "HP",
+      "SIM",
+      "MEM-EXT",
+      "FLASHDRIVE",
+      "HDD/SSD",
+      "DVR/NVR",
+      "PC/LAPTOP",
+      "CD/DVD",
+      "LAINNYA",
+      "",
+      "",
+    ];
+
+    const rows = [
+      [title],
+      [],
+      headerRowTop,
+      headerRowSub,
+      ...data.map((row, idx) => {
         const fd = row.fullData || {};
+        const bb = getJumlahBB(fd);
         return [
-          `"${fd.no_buku_dfat || ""}"`,
-          `"${fd.bulan || ""}"`,
-          `"${fd.asal_surat_lembaga_pengirim || ""}"`,
-          `"${fd.no_surat_permintaan || ""}"`,
-          `"${fd.tanggal_surat_permintaan || ""}"`,
-          `"${fd.no_lab || ""}"`,
-          `"${fd.no_bb || ""}"`,
-          `"${fd.kasus || ""}"`,
-          `"${fd.di_sita_dari_tersangka_saksi || ""}"`,
-          `"${fd.no_laporan_polisi || ""}"`,
-          `"${fd.tanggal_laporan || ""}"`,
-          `"${fd.terima_berkas_tanggal_masuk_subbid || ""}"`,
-          `"${fd.selesai_sesuai_bap || ""}"`,
-          `"${fd.arsip_kembali || ""}"`,
-          `"${fd.nama_penyidik_pengirim || ""}"`,
-          `"${fd.ktp_sim_nrp_penyidik_pengirim || ""}"`,
-          `"${fd.no_hp_telepon_penyidik_pengirim || ""}"`,
-          `"${fd.nama_petugas_penerima_bb || ""}"`,
-          `"${fd.ktp_sim_nrp_petugas || ""}"`,
-          `"${fd.total || row.totalBB || ""}"`,
-          `"${fd.jenis_bb || ""}"`,
-          `"${fd.jumlah_bb_renmin || ""}"`,
-          `"${fd.keterangan || ""}"`,
-          `"${row.status || ""}"`,
-          `"${fd.prioritas || row.priority || ""}"`,
-        ].join(",");
+          idx + 1,
+          fd.bulan || "",
+          fd.no_surat_permintaan || "",
+          toDateStr(fd.tanggal_surat_permintaan),
+          fd.no_lab || row.id || "",
+          toDateStr(fd.selesai_sesuai_bap),
+          toDateStr(fd.arsip_kembali),
+          fd.no_laporan_polisi || "",
+          Number(bb.handphone) || 0,
+          Number(bb.simcard) || 0,
+          Number(bb.memory_ext) || 0,
+          Number(bb.flash_drive) || 0,
+          Number(bb.hdd_ssd) || 0,
+          Number(bb.dvr_nvr) || 0,
+          Number(bb.pc_laptop) || 0,
+          Number(bb.cd_dvd) || 0,
+          Number(bb.lainnya) || 0,
+          Number(fd.jumlah_bb_renmin) || 0,
+          fd.keterangan || "",
+        ];
+      }),
+    ];
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+
+    // Merges: title and header groups/rowspans
+    const lastCol = cols.length - 1; // 0-based
+    ws["!merges"] = [
+      // Title merge (row 1)
+      { s: { r: 0, c: 0 }, e: { r: 0, c: lastCol } },
+      // Rowspan for non-group headers (rows 3-4)
+      { s: { r: 2, c: 0 }, e: { r: 3, c: 0 } }, // No
+      { s: { r: 2, c: 1 }, e: { r: 3, c: 1 } }, // Bulan
+      { s: { r: 2, c: 2 }, e: { r: 3, c: 2 } }, // No Surat
+      { s: { r: 2, c: 3 }, e: { r: 3, c: 3 } }, // Tgl Surat
+      { s: { r: 2, c: 4 }, e: { r: 3, c: 4 } }, // No Lab
+      { s: { r: 2, c: 5 }, e: { r: 3, c: 5 } }, // Selesai BAP
+      { s: { r: 2, c: 6 }, e: { r: 3, c: 6 } }, // Arsip
+      { s: { r: 2, c: 7 }, e: { r: 3, c: 7 } }, // LP
+      // Group header "Jumlah BB" spans 9 columns (I..Q)
+      { s: { r: 2, c: 8 }, e: { r: 2, c: 16 } },
+      // Rowspan for the last two columns
+      { s: { r: 2, c: 17 }, e: { r: 3, c: 17 } }, // Jumlah BB Renmin
+      { s: { r: 2, c: 18 }, e: { r: 3, c: 18 } }, // KET
+    ];
+
+    ws["!cols"] = cols.map((c) => ({ wch: c.wch }));
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, `DATA ${year}`);
+
+    XLSX.writeFile(
+      wb,
+      `DATA_KASUS_KOMPUTER_FORENSIK_${year}.xlsx`,
+      { bookType: "xlsx", compression: true }
+    );
+  };
+
+  const exportToCsv = (data) => {
+    const year = new Date().getFullYear();
+
+    const toDateStr = (value) => {
+      if (!value) return "";
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return String(value);
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    };
+
+    const getJumlahBB = (fd) => {
+      const empty = {
+        handphone: 0,
+        simcard: 0,
+        memory_ext: 0,
+        flash_drive: 0,
+        hdd_ssd: 0,
+        dvr_nvr: 0,
+        pc_laptop: 0,
+        cd_dvd: 0,
+        lainnya: 0,
+      };
+
+      if (!fd?.jumlah_bb) return empty;
+      if (typeof fd.jumlah_bb === "object" && !Array.isArray(fd.jumlah_bb)) {
+        return { ...empty, ...fd.jumlah_bb };
+      }
+      if (typeof fd.jumlah_bb === "string") {
+        try {
+          const parsed = JSON.parse(fd.jumlah_bb);
+          if (typeof parsed === "object" && parsed && !Array.isArray(parsed)) {
+            return { ...empty, ...parsed };
+          }
+        } catch {
+          // ignore
+        }
+      }
+      return empty;
+    };
+
+    const headers = [
+      "No",
+      "Bulan",
+      "No Surat Permintaan",
+      "Tanggal Surat Permintaan",
+      "No. Lab",
+      "Selesai sesuai BAP",
+      "Arsip Kembali",
+      "LP",
+      "HP",
+      "SIM",
+      "MEM-EXT",
+      "FLASHDRIVE",
+      "HDD/SSD",
+      "DVR/NVR",
+      "PC/LAPTOP",
+      "CD/DVD",
+      "LAINNYA",
+      "Jumlah BB Renmin",
+      "KET",
+    ];
+
+    const escapeCsv = (value) => {
+      const s = value == null ? "" : String(value);
+      return `"${s.replaceAll('"', '""')}"`;
+    };
+
+    const lines = [
+      headers.map(escapeCsv).join(","),
+      ...data.map((row, idx) => {
+        const fd = row.fullData || {};
+        const bb = getJumlahBB(fd);
+        return [
+          idx + 1,
+          fd.bulan || "",
+          fd.no_surat_permintaan || "",
+          toDateStr(fd.tanggal_surat_permintaan),
+          fd.no_lab || row.id || "",
+          toDateStr(fd.selesai_sesuai_bap),
+          toDateStr(fd.arsip_kembali),
+          fd.no_laporan_polisi || "",
+          Number(bb.handphone) || 0,
+          Number(bb.simcard) || 0,
+          Number(bb.memory_ext) || 0,
+          Number(bb.flash_drive) || 0,
+          Number(bb.hdd_ssd) || 0,
+          Number(bb.dvr_nvr) || 0,
+          Number(bb.pc_laptop) || 0,
+          Number(bb.cd_dvd) || 0,
+          Number(bb.lainnya) || 0,
+          Number(fd.jumlah_bb_renmin) || 0,
+          fd.keterangan || "",
+        ]
+          .map(escapeCsv)
+          .join(",");
       }),
     ].join("\n");
 
-    const blob = new Blob(["\ufeff" + csvContent], {
+    const blob = new Blob(["\ufeff" + lines], {
       type: "text/csv;charset=utf-8;",
     });
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
-
     link.setAttribute("href", url);
-    link.setAttribute(
-      "download",
-      `Agenda_Perkara_${new Date().toISOString().split("T")[0]}.csv`
-    );
+    link.setAttribute("download", `DATA_KASUS_KOMPUTER_FORENSIK_${year}.csv`);
     link.style.visibility = "hidden";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handleExportCaseToPDF = (caseData) => {
@@ -963,12 +1249,40 @@ const AgendaPerkara = () => {
                   <div className="export-menu">
                     <button
                       className="export-item"
-                      onClick={() => handleExport("excel")}
+                      onClick={() => handleExport("xlsx")}
                     >
                       <span className="export-icon">📊</span>
                       <div>
-                        <div className="export-title">Excel / CSV</div>
-                        <div className="export-desc">Export semua data</div>
+                        <div className="export-title">Export XLSX</div>
+                        <div className="export-desc">
+                          Format Excel sesuai template
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      className="export-item"
+                      onClick={() => handleExport("csv")}
+                    >
+                      <span className="export-icon">🧾</span>
+                      <div>
+                        <div className="export-title">Export CSV</div>
+                        <div className="export-desc">
+                          Format tabel (tanpa merge)
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      className="export-item"
+                      onClick={() => handleExport("both")}
+                    >
+                      <span className="export-icon">📦</span>
+                      <div>
+                        <div className="export-title">Export XLSX + CSV</div>
+                        <div className="export-desc">
+                          Sekali klik, keluar 2 file
+                        </div>
                       </div>
                     </button>
                   </div>
@@ -1100,9 +1414,11 @@ const AgendaPerkara = () => {
                           {row.jenis}
                         </div>
                       </td>
-                      <td>
-                        {row.fullData?.di_sita_dari_tersangka_saksi || "-"}
-                      </td>
+                  <td>
+                    {row.fullData?.disita_dari ||
+                      row.fullData?.di_sita_dari_tersangka_saksi ||
+                      "-"}
+                  </td>
                       <td>{row.fullData?.nama_penyidik_pengirim || "-"}</td>
                       <td>{row.fullData?.nama_petugas_penerima_bb || "-"}</td>
                       <td>
@@ -1328,6 +1644,20 @@ const AgendaPerkara = () => {
                     <div className="detail-value-display">
                       {selectedCase.fullData?.di_sita_dari_tersangka_saksi ||
                         "-"}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Asal Kasus</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.asal_kasus || "-"}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Disita Dari</label>
+                    <div className="detail-value-display">
+                      {selectedCase.fullData?.disita_dari || "-"}
                     </div>
                   </div>
                 </div>
@@ -2054,7 +2384,7 @@ const AgendaPerkara = () => {
                   <div className="form-row">
                     <div className="form-group">
                       <label>
-                        Kasus <span className="required-indicator">*</span>
+                      Kasus <span className="required-indicator">*</span>
                       </label>
                       <input
                         type="text"
@@ -2080,6 +2410,28 @@ const AgendaPerkara = () => {
                       />
                     </div>
                   </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Asal Kasus</label>
+                    <input
+                      type="text"
+                      name="asal_kasus"
+                      value={formData.asal_kasus}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: Polresta Semarang / Polda Jateng"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Disita Dari</label>
+                    <input
+                      type="text"
+                      name="disita_dari"
+                      value={formData.disita_dari}
+                      onChange={handleFormChange}
+                      placeholder="Contoh: Rumah tersangka / TKP"
+                    />
+                  </div>
+                </div>
                   <div className="form-row">
                     <div className="form-group">
                       <label>

@@ -21,7 +21,7 @@ const Login = () => {
     try {
       // Menggunakan path relatif agar di-proxy oleh Vite (hindari CORS)
       const res = await axios.post(
-        "/api/login",
+        "https://puslabfor-backend-production.up.railway.app/api/login",
         { email, password },
         {
           headers: {

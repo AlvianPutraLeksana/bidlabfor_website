@@ -266,12 +266,12 @@ const Dashboard = () => {
               </div>
 
               {/* Floating Icons - In Front */}
-              {/* <div className="forensic-icons">
+              <div className="forensic-icons">
                 <div className="icon-float">🔬</div>
                 <div className="icon-float">💻</div>
                 <div className="icon-float">🔐</div>
                 <div className="icon-float">📱</div>
-              </div> */}
+              </div>
 
               {/* Main Image */}
               {/* <div className="forensic-image-wrapper">
