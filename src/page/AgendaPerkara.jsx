@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
@@ -27,9 +27,13 @@ const AgendaPerkara = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [editData, setEditData] = useState(null);
 
+  // Pagination: tampilkan 10 baris per halaman, data tetap diambil seluruhnya dari API
+  const ITEMS_PER_PAGE = 10;
+  const [currentPage, setCurrentPage] = useState(1);
+
   // ✅ FORM DATA STATE - SESUAI DENGAN DATABASE FIELD
   const [formData, setFormData] = useState({
-    no_buku_dfat: "",
+    no: "",
     bulan: "",
     asal_surat_lembaga_pengirim: "",
     asal_kasus: "",
@@ -71,25 +75,229 @@ const AgendaPerkara = () => {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState(null);
 
-  // Auto logout setelah 5 menit berada di halaman AgendaPerkara
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      localStorage.removeItem("token");
-      window.location.href = "/login";
-    }, 5 * 60 * 1000);
+  // Abort request saat refresh/unmount supaya tidak setState setelah component unmount
+  const fetchAbortRef = useRef(null);
 
-    return () => {
-      clearTimeout(timeout);
-      // Saat keluar dari halaman, token dihapus supaya akses berikutnya wajib login lagi
-      localStorage.removeItem("token");
-    };
-  }, []);
+  // NOTE:
+  // Sebelumnya ada auto-logout berbasis timer dan penghapusan token saat unmount.
+  // Itu membuat user tiba-tiba logout walaupun token masih valid.
+  // Logout sekarang sebaiknya hanya terjadi jika:
+  // - user menekan tombol logout, atau
+  // - backend mengembalikan 401 (token memang invalid/expired).
+
+  // ✅ FETCH DATA DARI API - FIXED UNTUK NESTED JSON STRUCTURE
+  const fetchAgendaPerkara = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Batalkan request sebelumnya (mis. user klik Refresh berkali-kali)
+      try {
+        fetchAbortRef.current?.abort?.();
+      } catch (_) {}
+      fetchAbortRef.current = new AbortController();
+
+      const token = localStorage.getItem("token");
+      if (!token) {
+        throw new Error("Token tidak ditemukan. Silakan login kembali.");
+      }
+
+      const headers = { Authorization: `Bearer ${token}` };
+      const collected = [];
+      const MAX_PAGES = 500;
+
+      const normalizeNextUrl = (nextUrl) => {
+        if (!nextUrl || nextUrl === "null" || nextUrl === "") return null;
+        // Laravel kadang mengembalikan absolute URL; untuk Vite proxy kita pakai path relatifnya saja
+        if (typeof nextUrl === "string" && /^https?:\/\//i.test(nextUrl)) {
+          try {
+            const u = new URL(nextUrl);
+            return `${u.pathname}${u.search}`;
+          } catch (_) {
+            return nextUrl;
+          }
+        }
+        return nextUrl;
+      };
+
+      // --- Helper: ekstrak items & next URL dari satu response ---
+      const parseResponse = (responseData) => {
+        let items = [];
+        let nextUrl = null;
+
+        // Coba semua kemungkinan struktur Laravel Paginator
+        // Struktur 1: { data: { data: [...], next_page_url: "..." } }
+        // Struktur 2: { data: [...], next_page_url: "..." }
+        // Struktur 3: { data: { data: [...], links: { next: "..." } } }
+        // Struktur 4: [...] (array langsung)
+
+        const root = responseData;
+
+        // Jika root langsung array
+        if (Array.isArray(root)) {
+          return { items: root, nextUrl: null };
+        }
+
+        // Cari container paginator: bisa di root atau root.data
+        const paginator =
+          root?.data && typeof root.data === "object" && !Array.isArray(root.data)
+            ? root.data // nested: response.data.data adalah paginator
+            : root; // flat: response.data adalah paginator
+
+        // Ambil items
+        if (Array.isArray(paginator?.data)) {
+          items = paginator.data;
+        } else if (Array.isArray(root?.data)) {
+          items = root.data;
+        }
+
+        // Ambil next URL — cek semua lokasi yang mungkin
+        nextUrl =
+          paginator?.next_page_url ||
+          paginator?.links?.next ||
+          root?.next_page_url ||
+          root?.links?.next ||
+          null;
+
+        nextUrl = normalizeNextUrl(nextUrl);
+
+        // Fallback: jika ada current_page & last_page tapi tidak ada next_page_url
+        if (!nextUrl) {
+          const cur =
+            paginator?.current_page ??
+            paginator?.meta?.current_page ??
+            root?.current_page;
+          const last =
+            paginator?.last_page ?? paginator?.meta?.last_page ?? root?.last_page;
+          if (cur && last && cur < last) {
+            nextUrl = `${API_BASE}/api/agenda-perkara?page=${cur + 1}`;
+          }
+        }
+
+        return { items, nextUrl };
+      };
+
+      // --- Loop ambil semua halaman ---
+      let pageNum = 1;
+      let url = `${API_BASE}/api/agenda-perkara?page=1`;
+
+      for (let i = 0; i < MAX_PAGES; i++) {
+        console.log(`📄 Fetching page ${pageNum}: ${url}`);
+
+        const resp = await axios.get(url, {
+          headers,
+          signal: fetchAbortRef.current?.signal,
+        });
+
+        if (i === 0) {
+          console.log("📥 Raw response page 1:", resp.data);
+        }
+
+        const { items, nextUrl } = parseResponse(resp.data);
+
+        console.log(
+          `  ✅ Page ${pageNum}: ${items.length} items, next: ${nextUrl}`
+        );
+
+        if (items.length > 0) {
+          collected.push(...items);
+        }
+
+        // Jika tidak ada halaman berikutnya, berhenti
+        if (!nextUrl) break;
+
+        url = normalizeNextUrl(nextUrl);
+        pageNum++;
+      }
+
+      console.log(`📊 Total semua data: ${collected.length} rows`);
+
+      if (collected.length === 0) return setTableData([]);
+
+      // Transform data (sama seperti sebelumnya)
+      const transformedData = collected.map((item, index) => {
+        let totalBB = 0;
+        if (item.jumlah_bb) {
+          if (typeof item.jumlah_bb === "object" && !Array.isArray(item.jumlah_bb)) {
+            totalBB = Object.values(item.jumlah_bb).reduce(
+              (sum, val) => sum + (parseInt(val) || 0),
+              0
+            );
+          } else if (typeof item.jumlah_bb === "string") {
+            try {
+              const parsed = JSON.parse(item.jumlah_bb);
+              totalBB = Object.values(parsed).reduce(
+                (sum, val) => sum + (parseInt(val) || 0),
+                0
+              );
+            } catch (e) {}
+          }
+        }
+
+        return {
+          id: item.no_lab || item.no || item.id || `TEMP-${index}`,
+          jenis: item.kasus || item.jenis_kasus || "N/A",
+          tanggal: formatDate(
+            item.tanggal_laporan ||
+              item.terima_berkas_tanggal_masuk_subbid ||
+              item.created_at ||
+              item.tanggal_surat_permintaan
+          ),
+          status: determineStatus(item.status_kasus || item.status),
+          petugas:
+            item.nama_penyidik_pengirim ||
+            item.asal_surat_lembaga_pengirim ||
+            item.asal_surat ||
+            "N/A",
+          priority: item.prioritas || determinePriority(),
+          totalBB: totalBB || item.total || 0,
+          fullData: item,
+        };
+      });
+
+      setTableData(transformedData);
+    } catch (err) {
+      // Abaikan error cancel (mis. unmount / refresh cepat)
+      if (err?.code === "ERR_CANCELED" || err?.name === "CanceledError") return;
+
+      console.error("❌ Error fetching agenda perkara:", err);
+
+      if (err.response) {
+        if (err.response.status === 401) {
+          localStorage.removeItem("token");
+          navigate("/");
+          setError("Sesi expired. Silakan login kembali.");
+        } else {
+          setError(
+            `Error ${err.response.status}: ${
+              err.response.data?.message || err.message
+            }`
+          );
+        }
+      } else if (err.request) {
+        setError(
+          "Tidak dapat terhubung ke server. Periksa koneksi internet atau URL ngrok."
+        );
+      } else {
+        setError(err.message);
+      }
+
+      setTableData([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [API_BASE, navigate]);
 
   // Fetch data from API on component mount
   useEffect(() => {
     console.log("🚀 Component mounted, fetching data...");
     fetchAgendaPerkara();
-  }, []);
+    return () => {
+      try {
+        fetchAbortRef.current?.abort?.();
+      } catch (_) {}
+    };
+  }, [fetchAgendaPerkara]);
 
   // Apply filters and search
   useEffect(() => {
@@ -100,6 +308,11 @@ const AgendaPerkara = () => {
     console.log("  - filterPriority:", filterPriority);
     applyFilters();
   }, [tableData, searchQuery, filterStatus, filterPriority]);
+
+  // Reset ke halaman 1 saat filter/search berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filterStatus, filterPriority]);
 
   // ✅ EVENT LISTENERS - Only for filter and export dropdowns
   useEffect(() => {
@@ -118,142 +331,6 @@ const AgendaPerkara = () => {
       document.removeEventListener("click", handleClickOutside);
     };
   }, []);
-
-  // ✅ FETCH DATA DARI API - FIXED UNTUK NESTED JSON STRUCTURE
-  const fetchAgendaPerkara = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        throw new Error("Token tidak ditemukan. Silakan login kembali.");
-      }
-
-      console.log(
-        "🔄 Fetching data from:",
-        `${API_BASE}/api/agenda-perkara`
-      );
-
-      const response = await axios.get(`${API_BASE}/api/agenda-perkara`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      console.log("📥 Raw API Response:", response);
-      console.log("📥 Response Data:", response.data);
-
-      // ✅ FIX: Handle nested JSON structure dari Laravel API Resource
-      let dataArray = [];
-
-      if (response.data && response.data.data) {
-        if (response.data.data.data && Array.isArray(response.data.data.data)) {
-          console.log(
-            "✅ Format: Paginated Response (response.data.data.data)"
-          );
-          dataArray = response.data.data.data;
-        } else if (Array.isArray(response.data.data)) {
-          console.log("✅ Format: Wrapped Array (response.data.data)");
-          dataArray = response.data.data;
-        }
-      } else if (Array.isArray(response.data)) {
-        console.log("✅ Format: Direct Array (response.data)");
-        dataArray = response.data;
-      }
-
-      console.log("📊 Total data received:", dataArray.length);
-      console.log("📊 First item:", dataArray[0]);
-
-      if (dataArray.length === 0) {
-        console.log("ℹ️ Data kosong dari API");
-        setTableData([]);
-        setLoading(false);
-        return;
-      }
-
-      // ✅ TRANSFORM DATA - SESUAI FIELD DATABASE
-      const transformedData = dataArray.map((item, index) => {
-        console.log(`🔄 Transforming item ${index}:`, item);
-
-        // Hitung total BB dari object jumlah_bb
-        let totalBB = 0;
-        if (item.jumlah_bb) {
-          if (
-            typeof item.jumlah_bb === "object" &&
-            !Array.isArray(item.jumlah_bb)
-          ) {
-            totalBB = Object.values(item.jumlah_bb).reduce(
-              (sum, val) => sum + (parseInt(val) || 0),
-              0
-            );
-          } else if (typeof item.jumlah_bb === "string") {
-            try {
-              const parsed = JSON.parse(item.jumlah_bb);
-              totalBB = Object.values(parsed).reduce(
-                (sum, val) => sum + (parseInt(val) || 0),
-                0
-              );
-            } catch (error) {
-              console.log(`  - Failed to parse jumlah_bb JSON:`, error);
-            }
-          }
-        }
-
-        const transformed = {
-          id: item.no_lab || item.no_buku_dfat || item.id || `TEMP-${index}`,
-          jenis: item.kasus || item.jenis_kasus || "N/A",
-          tanggal: formatDate(
-            item.tanggal_laporan ||
-              item.terima_berkas_tanggal_masuk_subbid ||
-              item.created_at ||
-              item.tanggal_surat_permintaan
-          ),
-          status: determineStatus(item.status_kasus || item.status),
-          petugas:
-            item.nama_penyidik_pengirim ||
-            item.asal_surat_lembaga_pengirim ||
-            item.asal_surat ||
-            "N/A",
-          priority: item.prioritas || determinePriority(),
-          totalBB: totalBB || item.total || 0,
-          fullData: item,
-        };
-
-        console.log(`✅ Transformed item ${index}:`, transformed);
-        return transformed;
-      });
-
-      console.log("✅✅✅ All Transformed Data:", transformedData);
-      setTableData(transformedData);
-      setLoading(false);
-    } catch (err) {
-      console.error("❌ Error fetching agenda perkara:", err);
-
-      if (err.response) {
-        if (err.response.status === 401) {
-          localStorage.removeItem("token");
-          window.location.href = "/";
-          setError("Sesi expired. Silakan login kembali.");
-        } else {
-          setError(
-            `Error ${err.response.status}: ${
-              err.response.data?.message || err.message
-            }`
-          );
-        }
-      } else if (err.request) {
-        setError(
-          "Tidak dapat terhubung ke server. Periksa koneksi internet atau URL ngrok."
-        );
-      } else {
-        setError(err.message);
-      }
-
-      setTableData([]);
-      setLoading(false);
-    }
-  };
 
   // ✅ HELPER: Determine Status
   const determineStatus = (statusValue) => {
@@ -311,7 +388,7 @@ const AgendaPerkara = () => {
           String(item.fullData?.no_laporan_polisi || "")
             .toLowerCase()
             .includes(query) ||
-          String(item.fullData?.no_buku_dfat || "")
+          String(item.fullData?.no || "")
             .toLowerCase()
             .includes(query)
       );
@@ -372,7 +449,7 @@ const AgendaPerkara = () => {
 
   const resetForm = () => {
     setFormData({
-      no_buku_dfat: "",
+      no: "",
       bulan: "",
       asal_surat_lembaga_pengirim: "",
       asal_kasus: "",
@@ -445,7 +522,7 @@ const AgendaPerkara = () => {
 
       const generateNo = () => {
         const base =
-          formData.no_buku_dfat ||
+          formData.no ||
           formData.no_lab ||
           `${formData.bulan || "BLN"}-${new Date().getFullYear()}-${Date.now()}`;
         return String(base);
@@ -587,7 +664,7 @@ const AgendaPerkara = () => {
 
     setEditData(fd);
     setFormData({
-      no_buku_dfat: fd.no_buku_dfat || "",
+      no: fd.no || "",
       bulan: fd.bulan || "",
       asal_surat_lembaga_pengirim: fd.asal_surat_lembaga_pengirim || "",
       asal_kasus: fd.asal_kasus || "",
@@ -1049,6 +1126,20 @@ const AgendaPerkara = () => {
       ? filteredData
       : tableData;
 
+  // Pagination: hanya menampilkan 10 baris per halaman, data tetap seluruhnya dari API
+  const totalItems = displayData.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, totalItems);
+  const paginatedData = displayData.slice(startIndex, endIndex);
+
+  // Jika halaman saat ini melebihi total halaman (mis. setelah filter), kembali ke halaman 1
+  useEffect(() => {
+    if (totalPages >= 1 && currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [totalPages, currentPage]);
+
   console.log("🖥️ RENDER - displayData:", displayData);
   console.log("🖥️ RENDER - loading:", loading);
   console.log("🖥️ RENDER - error:", error);
@@ -1375,29 +1466,30 @@ const AgendaPerkara = () => {
               )}
             </div>
           ) : (
-            <div className="table-wrapper">
-              <table className="agenda-table">
-                <thead>
-                  <tr>
-                    <th>NO. BUKU DFAT</th>
-                    <th>BULAN</th>
-                    <th>NO. LAB</th>
-                    <th>ASAL SURAT / PENGIRIM</th>
-                    <th>JENIS KASUS</th>
-                    <th>TERSANGKA / SAKSI</th>
-                    <th>NAMA PENYIDIK</th>
-                    <th>NAMA PETUGAS</th>
-                    <th>STATUS</th>
-                    <th>PRIORITAS</th>
-                    <th>AKSI</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {displayData.map((row, index) => (
+            <div className="table-content-with-pagination">
+              <div className="table-wrapper">
+                <table className="agenda-table">
+                  <thead>
+                    <tr>
+                      <th>NO. BUKU DFAT</th>
+                      <th>BULAN</th>
+                      <th>NO. LAB</th>
+                      <th>ASAL SURAT / PENGIRIM</th>
+                      <th>JENIS KASUS</th>
+                      <th>TERSANGKA / SAKSI</th>
+                      <th>NAMA PENYIDIK</th>
+                      <th>NAMA PETUGAS</th>
+                      <th>STATUS</th>
+                      <th>PRIORITAS</th>
+                      <th>AKSI</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedData.map((row, index) => (
                     <tr key={index}>
                       <td>
                         <span className="case-id">
-                          {row.fullData?.no_buku_dfat || "-"}
+                          {row.fullData?.no || "-"}
                         </span>
                       </td>
                       <td>{row.fullData?.bulan || "-"}</td>
@@ -1464,6 +1556,89 @@ const AgendaPerkara = () => {
                 </tbody>
               </table>
             </div>
+
+            {totalItems > 0 && (
+              <div className="pagination-container">
+                <div className="pagination-info">
+                  Menampilkan {totalItems === 0 ? 0 : startIndex + 1}–
+                  {endIndex} dari {totalItems} kasus
+                  {totalPages > 1 && (
+                    <span className="pagination-page-indicator">
+                      {" "}
+                      (Halaman {currentPage} dari {totalPages})
+                    </span>
+                  )}
+                </div>
+                <div className="pagination-controls">
+                  <button
+                    type="button"
+                    className="pagination-btn pagination-prev"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage <= 1}
+                    aria-label="Halaman sebelumnya"
+                  >
+                    Sebelumnya
+                  </button>
+                  <div className="pagination-pages">
+                    {(() => {
+                      const pages = Array.from(
+                        { length: totalPages },
+                        (_, i) => i + 1
+                      );
+                      const showPages =
+                        totalPages <= 7
+                          ? pages
+                          : pages.filter(
+                              (p) =>
+                                p === 1 ||
+                                p === totalPages ||
+                                Math.abs(p - currentPage) <= 2
+                            );
+                      const withEllipsis = [];
+                      showPages.forEach((p, i) => {
+                        if (i > 0 && showPages[i - 1] !== p - 1) {
+                          withEllipsis.push("ellipsis");
+                        }
+                        withEllipsis.push(p);
+                      });
+                      return withEllipsis.map((p, i) =>
+                        p === "ellipsis" ? (
+                          <span
+                            key={`ellipsis-${i}`}
+                            className="pagination-ellipsis"
+                          >
+                            …
+                          </span>
+                        ) : (
+                          <button
+                            key={p}
+                            type="button"
+                            className={`pagination-page ${p === currentPage ? "active" : ""}`}
+                            onClick={() => setCurrentPage(p)}
+                            aria-label={`Halaman ${p}`}
+                            aria-current={p === currentPage ? "page" : undefined}
+                          >
+                            {p}
+                          </button>
+                        )
+                      );
+                    })()}
+                  </div>
+                  <button
+                    type="button"
+                    className="pagination-btn pagination-next"
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    disabled={currentPage >= totalPages}
+                    aria-label="Halaman berikutnya"
+                  >
+                    Selanjutnya
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           )}
         </div>
       </main>
@@ -1510,7 +1685,7 @@ const AgendaPerkara = () => {
                   <div className="form-group">
                     <label>No Buku DFAT</label>
                     <div className="detail-value-display">
-                      {selectedCase.fullData?.no_buku_dfat || "-"}
+                      {selectedCase.fullData?.no || "-"}
                     </div>
                   </div>
                   <div className="form-group">
@@ -2199,7 +2374,7 @@ const AgendaPerkara = () => {
                       <input
                         type="text"
                         name="no_buku_dfat"
-                        value={formData.no_buku_dfat}
+                        value={formData.no}
                         onChange={handleFormChange}
                         placeholder="001/LABFOR/X/2025"
                         required
