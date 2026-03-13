@@ -382,9 +382,6 @@ const AgendaPerkara = () => {
           String(item.id).toLowerCase().includes(query) ||
           String(item.jenis).toLowerCase().includes(query) ||
           String(item.petugas).toLowerCase().includes(query) ||
-          String(item.fullData?.di_sita_dari_tersangka_saksi || "")
-            .toLowerCase()
-            .includes(query) ||
           String(item.fullData?.no_laporan_polisi || "")
             .toLowerCase()
             .includes(query) ||
@@ -458,7 +455,6 @@ const AgendaPerkara = () => {
       no_lab: "",
       no_bb: "",
       kasus: "",
-      di_sita_dari_tersangka_saksi: "",
       disita_dari: "",
       no_laporan_polisi: "",
       tanggal_laporan: "",
@@ -673,8 +669,6 @@ const AgendaPerkara = () => {
       no_lab: fd.no_lab || "",
       no_bb: fd.no_bb || "",
       kasus: fd.kasus || "",
-      di_sita_dari_tersangka_saksi: fd.di_sita_dari_tersangka_saksi || "",
-      disita_dari: fd.disita_dari || "",
       no_laporan_polisi: fd.no_laporan_polisi || "",
       tanggal_laporan: fd.tanggal_laporan || "",
       terima_berkas_tanggal_masuk_subbid:
@@ -1476,7 +1470,6 @@ const AgendaPerkara = () => {
                       <th>NO. LAB</th>
                       <th>ASAL SURAT / PENGIRIM</th>
                       <th>JENIS KASUS</th>
-                      <th>TERSANGKA / SAKSI</th>
                       <th>NAMA PENYIDIK</th>
                       <th>NAMA PETUGAS</th>
                       <th>STATUS</th>
@@ -1508,7 +1501,6 @@ const AgendaPerkara = () => {
                       </td>
                   <td>
                     {row.fullData?.disita_dari ||
-                      row.fullData?.di_sita_dari_tersangka_saksi ||
                       "-"}
                   </td>
                       <td>{row.fullData?.nama_penyidik_pengirim || "-"}</td>
@@ -1683,7 +1675,7 @@ const AgendaPerkara = () => {
                 </div>
                 <div className="form-row">
                   <div className="form-group">
-                    <label>No Buku DFAT</label>
+                    <label>No</label>
                     <div className="detail-value-display">
                       {selectedCase.fullData?.no || "-"}
                     </div>
@@ -1750,24 +1742,6 @@ const AgendaPerkara = () => {
                 </div>
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Tanggal Surat Permintaan</label>
-                    <div className="detail-value-display">
-                      {selectedCase.fullData?.tanggal_surat_permintaan
-                        ? formatDate(
-                            selectedCase.fullData.tanggal_surat_permintaan
-                          )
-                        : "-"}
-                    </div>
-                  </div>
-                  <div className="form-group">
-                    <label>No Laporan Polisi</label>
-                    <div className="detail-value-display">
-                      {selectedCase.fullData?.no_laporan_polisi || "-"}
-                    </div>
-                  </div>
-                </div>
-                <div className="form-row">
-                  <div className="form-group">
                     <label>Tanggal Laporan</label>
                     <div className="detail-value-display">
                       {selectedCase.tanggal || "-"}
@@ -1805,35 +1779,6 @@ const AgendaPerkara = () => {
                     <p className="form-section-subtitle">
                       Detail kasus dan pihak terkait
                     </p>
-                  </div>
-                </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Kasus</label>
-                    <div className="detail-value-display">
-                      {selectedCase.jenis || "-"}
-                    </div>
-                  </div>
-                  <div className="form-group">
-                    <label>Tersangka / Saksi</label>
-                    <div className="detail-value-display">
-                      {selectedCase.fullData?.di_sita_dari_tersangka_saksi ||
-                        "-"}
-                    </div>
-                  </div>
-                </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Asal Kasus</label>
-                    <div className="detail-value-display">
-                      {selectedCase.fullData?.asal_kasus || "-"}
-                    </div>
-                  </div>
-                  <div className="form-group">
-                    <label>Disita Dari</label>
-                    <div className="detail-value-display">
-                      {selectedCase.fullData?.disita_dari || "-"}
-                    </div>
                   </div>
                 </div>
                 <div className="form-row">
@@ -2368,16 +2313,15 @@ const AgendaPerkara = () => {
                   <div className="form-row">
                     <div className="form-group">
                       <label>
-                        No Buku DFAT{" "}
+                        No{" "}
                         <span className="required-indicator">*</span>
                       </label>
                       <input
                         type="text"
-                        name="no_buku_dfat"
+                        name="No"
                         value={formData.no}
                         onChange={handleFormChange}
-                        placeholder="001/LABFOR/X/2025"
-                        required
+                        placeholder="Otomatis Mengisi"
                       />
                     </div>
                     <div className="form-group">
@@ -2491,20 +2435,6 @@ const AgendaPerkara = () => {
                         required
                       />
                     </div>
-                    <div className="form-group">
-                      <label>
-                        No Laporan Polisi{" "}
-                        <span className="required-indicator">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        name="no_laporan_polisi"
-                        value={formData.no_laporan_polisi}
-                        onChange={handleFormChange}
-                        placeholder="LP/A/11/IX/2025/SPKT-DIT"
-                        required
-                      />
-                    </div>
                   </div>
                   <div className="form-row">
                     <div className="form-group">
@@ -2570,43 +2500,8 @@ const AgendaPerkara = () => {
                         required
                       />
                     </div>
-                    <div className="form-group">
-                      <label>
-                        Tersangka / Saksi{" "}
-                        <span className="required-indicator">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        name="di_sita_dari_tersangka_saksi"
-                        value={formData.di_sita_dari_tersangka_saksi}
-                        onChange={handleFormChange}
-                        placeholder="Ucup"
-                        required
-                      />
-                    </div>
                   </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Asal Kasus</label>
-                    <input
-                      type="text"
-                      name="asal_kasus"
-                      value={formData.asal_kasus}
-                      onChange={handleFormChange}
-                      placeholder="Contoh: Polresta Semarang / Polda Jateng"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Disita Dari</label>
-                    <input
-                      type="text"
-                      name="disita_dari"
-                      value={formData.disita_dari}
-                      onChange={handleFormChange}
-                      placeholder="Contoh: Rumah tersangka / TKP"
-                    />
-                  </div>
-                </div>
+                
                   <div className="form-row">
                     <div className="form-group">
                       <label>

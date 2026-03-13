@@ -15,229 +15,224 @@ const Data = () => {
     officers: 7,
   });
 
-  // Fetch data from API
   useEffect(() => {
     fetchAgendaPerkara();
-    // Auto refresh setiap 30 detik untuk real-time
     const interval = setInterval(() => {
       fetchAgendaPerkara();
     }, 30000);
-
     return () => clearInterval(interval);
   }, []);
+
+  // ✅ Konversi URL absolut backend → path relatif agar lewat Vite proxy (hindari CORS)
+  // Contoh: "http://puslabfor-backend-production.up.railway.app/api/agenda-perkara?page=2"
+  //       → "/api/agenda-perkara?page=2"
+  const toRelativeUrl = (url) => {
+    if (!url || url === "null") return null;
+    try {
+      const parsed = new URL(url);
+      // Ambil hanya pathname + search (query string), buang domain
+      return parsed.pathname + parsed.search;
+    } catch {
+      // Jika sudah relatif atau invalid, kembalikan apa adanya
+      return url;
+    }
+  };
 
   const fetchAgendaPerkara = async () => {
     try {
       setLoading(true);
       setError(null);
+
       const token = localStorage.getItem("token");
-
-      // Menggunakan path relatif agar di-proxy oleh Vite (hindari CORS)
-      const API_URL = "/api/agenda-perkara";
-
-      console.log("🔄 Fetching from:", API_URL);
-      console.log("🔑 Token:", token ? "✅ Available" : "❌ Missing");
-
-      const response = await fetch(API_URL, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      console.log("📡 Response status:", response.status);
-
-      if (!response.ok) {
-        throw new Error(
-          `HTTP Error: ${response.status} - ${response.statusText}`
-        );
+      if (!token) {
+        throw new Error("Token tidak ditemukan. Silakan login kembali.");
       }
 
-      const result = await response.json();
-      console.log("✅ API Response:", result);
-      console.log("📊 Response type:", typeof result);
-      console.log("📦 Is array:", Array.isArray(result));
+      const collected = [];
+      const MAX_PAGES = 500;
 
-      // Jika response kosong atau null, gunakan mock data
-      if (!result || (Array.isArray(result) && result.length === 0)) {
-        console.warn("⚠️ Empty response from API, using mock data for testing");
-        loadMockData();
+      // ✅ Helper: ekstrak items & next URL dari berbagai struktur response Laravel
+      const parseResponse = (responseData) => {
+        let items = [];
+        let nextUrl = null;
+
+        const root = responseData;
+
+        if (Array.isArray(root)) {
+          return { items: root, nextUrl: null };
+        }
+
+        // Cari paginator: bisa di root atau root.data
+        const paginator =
+          root?.data &&
+          typeof root.data === "object" &&
+          !Array.isArray(root.data)
+            ? root.data
+            : root;
+
+        if (Array.isArray(paginator?.data)) {
+          items = paginator.data;
+        } else if (Array.isArray(root?.data)) {
+          items = root.data;
+        }
+
+        // Ambil raw next URL lalu konversi ke relatif
+        const rawNext =
+          paginator?.next_page_url ||
+          paginator?.links?.next ||
+          root?.next_page_url ||
+          root?.links?.next ||
+          null;
+
+        nextUrl = toRelativeUrl(rawNext);
+
+        // Fallback: hitung dari current_page & last_page
+        if (!nextUrl) {
+          const cur =
+            paginator?.current_page ??
+            paginator?.meta?.current_page ??
+            root?.current_page;
+          const last =
+            paginator?.last_page ??
+            paginator?.meta?.last_page ??
+            root?.last_page;
+          if (cur && last && cur < last) {
+            nextUrl = `/api/agenda-perkara?page=${cur + 1}`;
+          }
+        }
+
+        return { items, nextUrl };
+      };
+
+      // ✅ Loop ambil SEMUA halaman via Vite proxy (path relatif)
+      let pageNum = 1;
+      let url = `/api/agenda-perkara?page=1`;
+
+      for (let i = 0; i < MAX_PAGES; i++) {
+        console.log(`📄 Fetching page ${pageNum}: ${url}`);
+
+        const resp = await fetch(url, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!resp.ok) {
+          if (resp.status === 401) {
+            localStorage.removeItem("token");
+            window.location.href = "/";
+            return;
+          }
+          throw new Error(`HTTP Error: ${resp.status} - ${resp.statusText}`);
+        }
+
+        const data = await resp.json();
+
+        if (i === 0) {
+          console.log("📥 Raw response page 1:", data);
+        }
+
+        const { items, nextUrl } = parseResponse(data);
+
+        console.log(
+          `  ✅ Page ${pageNum}: ${items.length} items, next: ${nextUrl}`
+        );
+
+        if (items.length > 0) {
+          collected.push(...items);
+        }
+
+        if (!nextUrl) break;
+
+        url = nextUrl; // sudah relatif, aman lewat Vite proxy
+        pageNum++;
+      }
+
+      console.log(`📊 Total semua data terkumpul: ${collected.length} rows`);
+
+      if (collected.length === 0) {
+        setTableData([]);
+        calculateStats([]);
+        setLoading(false);
         return;
       }
 
-      let dataArray = [];
+      // ✅ Helper: ambil timestamp terbaik dari item untuk sorting
+      const getItemDate = (item) => {
+        const raw =
+          item.terima_berkas_tanggal_masuk_subbid ||
+          item.tanggal_laporan ||
+          item.tanggal_surat_permintaan ||
+          item.created_at ||
+          null;
+        if (!raw) return 0;
+        const d = new Date(raw);
+        return isNaN(d.getTime()) ? 0 : d.getTime();
+      };
 
-      // Ekstrak data dari struktur response API Laravel pagination
-      if (Array.isArray(result)) {
-        console.log("✓ Direct array response");
-        dataArray = result;
-      } else if (result && typeof result === "object") {
-        // Response Laravel dengan pagination: result.data.data
-        if (result.data && Array.isArray(result.data.data)) {
-          console.log("✓ Found array in result.data.data (Laravel pagination)");
-          dataArray = result.data.data;
-        } else if (Array.isArray(result.data)) {
-          console.log("✓ Found array in result.data");
-          dataArray = result.data;
-        } else if (Array.isArray(result.agenda_perkara)) {
-          console.log("✓ Found array in result.agenda_perkara");
-          dataArray = result.agenda_perkara;
-        } else if (Array.isArray(result.items)) {
-          console.log("✓ Found array in result.items");
-          dataArray = result.items;
-        } else if (Array.isArray(result.records)) {
-          console.log("✓ Found array in result.records");
-          dataArray = result.records;
-        } else {
-          console.log("⚠ Single object response, converting to array");
-          dataArray = [result];
-        }
-      } else {
-        throw new Error("Invalid data format from API");
-      }
+      // ✅ Sort: terbaru paling atas (descending)
+      const sortedData = [...collected].sort(
+        (a, b) => getItemDate(b) - getItemDate(a)
+      );
 
-      console.log("📊 Total records found:", dataArray.length);
-      console.log("📦 First record:", dataArray[0]);
-
-      const transformedData = dataArray.map((item, index) => {
-        console.log(`Processing item ${index}:`, item);
-
-        // Mapping Status: "In Progress" → "Proses" | "Complete" → "Selesai"
+      // ✅ Transform semua data
+      const transformedData = sortedData.map((item, index) => {
         let status = "Proses";
         const statusValue = item.status_kasus || "";
-
         if (statusValue === "Complete" || statusValue === "Completed") {
           status = "Selesai";
-        } else if (statusValue === "In Progress") {
-          status = "Proses";
         }
-
-        // Mapping Priority: hanya "Atensi" atau "Biasa"
-        let priority = item.prioritas || "Biasa";
 
         return {
           id:
-            item.no_lab || item.no_buku_dfat || item.id || `CASE-${index + 1}`,
+            item.no_lab ||
+            item.no_buku_dfat ||
+            item.id ||
+            `CASE-${index + 1}`,
           jenis: item.kasus || "Forensik Digital",
           tanggal: formatDate(
             item.terima_berkas_tanggal_masuk_subbid || item.tanggal_laporan
           ),
-          status: status,
+          status,
           petugas:
             item.asal_surat_lembaga_pengirim ||
             item.nama_penyidik_pengirim ||
             "Tim Forensik",
-          priority: priority,
+          priority: item.prioritas || "Biasa",
           fullData: item,
+          _sortDate: getItemDate(item),
         };
       });
 
-      console.log("\n=== Final Result ===");
-      console.log("Total Transformed:", transformedData.length);
+      console.log("✅ Total transformed:", transformedData.length);
 
       setTableData(transformedData);
       calculateStats(transformedData);
       setLoading(false);
     } catch (err) {
-      console.error("❌ ERROR ===", err);
-      console.error("Error name:", err.name);
-      console.error("Error message:", err.message);
-
-      let errorMessage = err.message;
+      console.error("❌ ERROR:", err.message);
 
       if (err.message.includes("Failed to fetch") || err.name === "TypeError") {
-        errorMessage =
-          "Tidak dapat terhubung ke server. Menggunakan data testing.";
-        console.warn("⚠️ Falling back to mock data");
-        loadMockData();
-        return;
+        setError("Tidak dapat terhubung ke server. Periksa koneksi.");
       } else if (err.message.includes("401")) {
-        errorMessage = "Token authentication gagal. Silakan login ulang.";
+        setError("Token authentication gagal. Silakan login ulang.");
       } else if (err.message.includes("404")) {
-        errorMessage =
-          "Backend/ngrok offline atau endpoint tidak ada. Pastikan backend Laravel dan ngrok berjalan, lalu cek VITE_API_BASE_URL di .env.";
+        setError("Endpoint tidak ditemukan. Pastikan backend berjalan.");
+      } else {
+        setError(err.message);
       }
 
-      setError(errorMessage);
+      setTableData([]);
       setLoading(false);
     }
-  };
-
-  // Mock data untuk testing saat API tidak tersedia
-  const loadMockData = () => {
-    const mockData = [
-      // {
-      //   no_buku_dfat: "001/LABFOR/X/2025",
-      //   no_lab: "2021/FKF/2025",
-      //   kasus: "Demo / Perusakan",
-      //   asal_surat_lembaga_pengirim: "Satreskrim Polresta Semarang",
-      //   nama_penyidik_pengirim: "Budi Santoso",
-      //   tanggal_laporan: "2025-01-15",
-      //   terima_berkas_tanggal_masuk_subbid: "2025-01-16",
-      //   status_kasus: "In Progress",
-      //   prioritas: "Atensi",
-      // },
-      // {
-      //   no_buku_dfat: "002/LABFOR/X/2025",
-      //   no_lab: "2022/FKF/2025",
-      //   kasus: "Demo / Perusakan",
-      //   asal_surat_lembaga_pengirim: "Satreskrim Polresta Semarang",
-      //   nama_penyidik_pengirim: "Fakhry",
-      //   tanggal_laporan: "2025-02-12",
-      //   terima_berkas_tanggal_masuk_subbid: "2025-02-12",
-      //   status_kasus: "In Progress",
-      //   prioritas: "Biasa",
-      // },
-      // {
-      //   no_buku_dfat: "003/LABFOR/X/2025",
-      //   no_lab: "2023/FKF/2025",
-      //   kasus: "Pencurian",
-      //   asal_surat_lembaga_pengirim: "Polsek Tembalang",
-      //   nama_penyidik_pengirim: "Ahmad Rifai",
-      //   tanggal_laporan: "2025-03-05",
-      //   terima_berkas_tanggal_masuk_subbid: "2025-03-06",
-      //   status_kasus: "Complete",
-      //   prioritas: "Biasa",
-      // },
-    ];
-
-    console.log("🧪 Using mock data:", mockData);
-
-    const transformedData = mockData.map((item, index) => {
-      let status = "Proses";
-      if (
-        item.status_kasus === "Complete" ||
-        item.status_kasus === "Completed"
-      ) {
-        status = "Selesai";
-      }
-
-      return {
-        id: item.no_lab || `CASE-${index + 1}`,
-        jenis: item.kasus || "Forensik Digital",
-        tanggal: formatDate(
-          item.terima_berkas_tanggal_masuk_subbid || item.tanggal_laporan
-        ),
-        status: status,
-        petugas:
-          item.asal_surat_lembaga_pengirim ||
-          item.nama_penyidik_pengirim ||
-          "Tim Forensik",
-        priority: item.prioritas || "Biasa",
-        fullData: item,
-      };
-    });
-
-    setTableData(transformedData);
-    calculateStats(transformedData);
-    setLoading(false);
-    setError("⚠️ Menggunakan data testing (API tidak mengembalikan data)");
   };
 
   const formatDate = (dateString) => {
     if (!dateString) return "-";
     const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "-";
     const options = { day: "numeric", month: "short", year: "numeric" };
     return date.toLocaleDateString("id-ID", options);
   };
@@ -246,76 +241,44 @@ const Data = () => {
     const total = data.length;
     const inProgress = data.filter((item) => item.status === "Proses").length;
     const completed = data.filter((item) => item.status === "Selesai").length;
-
-    setStats({
-      total,
-      inProgress,
-      completed,
-      officers: 7,
-    });
+    setStats({ total, inProgress, completed, officers: 7 });
   };
 
-  // Generate chart data REAL dari API data (12 bulan penuh: Januari - Desember)
   const generateMonthlyData = () => {
     const monthNames = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "Mei",
-      "Jun",
-      "Jul",
-      "Agu",
-      "Sep",
-      "Okt",
-      "Nov",
-      "Des",
+      "Jan","Feb","Mar","Apr","Mei","Jun",
+      "Jul","Agu","Sep","Okt","Nov","Des",
     ];
     const monthlyCounts = Array(12).fill(0);
 
-    // Hitung jumlah kasus per bulan dari data API
     tableData.forEach((item) => {
-      if (
+      const dateStr =
         item.fullData.terima_berkas_tanggal_masuk_subbid ||
-        item.fullData.tanggal_laporan
-      ) {
-        const dateStr =
-          item.fullData.terima_berkas_tanggal_masuk_subbid ||
-          item.fullData.tanggal_laporan;
+        item.fullData.tanggal_laporan;
+      if (dateStr) {
         const date = new Date(dateStr);
-        const monthIndex = date.getMonth(); // 0 = Januari, 8 = September, dll
-
+        const monthIndex = date.getMonth();
         if (monthIndex >= 0 && monthIndex < 12) {
           monthlyCounts[monthIndex]++;
         }
       }
     });
 
-    console.log("📊 Monthly Distribution:", monthlyCounts);
-
-    // Return semua 12 bulan dengan data masing-masing
     return monthNames.map((month, index) => ({
       month,
       cases: monthlyCounts[index],
     }));
   };
 
-  // Generate pie chart data REAL dari API berdasarkan jenis kasus
   const generatePieData = () => {
     if (tableData.length === 0) {
       return [
-        {
-          label: "Forensik Digital",
-          percentage: 0,
-          color: "#0066ff",
-          count: 0,
-        },
+        { label: "Forensik Digital", percentage: 0, color: "#0066ff", count: 0 },
         { label: "Analisis DNA", percentage: 0, color: "#00d9ff", count: 0 },
         { label: "Toksikologi", percentage: 0, color: "#00ff88", count: 0 },
       ];
     }
 
-    // Hitung berdasarkan jenis kasus dari database
     const kasusCount = {};
     tableData.forEach((item) => {
       const jenis = item.jenis || "Lainnya";
@@ -324,12 +287,7 @@ const Data = () => {
 
     const total = tableData.length;
     const colors = [
-      "#0066ff",
-      "#00d9ff",
-      "#00ff88",
-      "#ff6b6b",
-      "#ffd93d",
-      "#a29bfe",
+      "#0066ff","#00d9ff","#00ff88","#ff6b6b","#ffd93d","#a29bfe",
     ];
 
     return Object.entries(kasusCount)
@@ -347,7 +305,6 @@ const Data = () => {
   const pieData = generatePieData();
   const maxCases = Math.max(...caseData.map((d) => d.cases), 1);
 
-  // Calculate pie chart segments for SVG
   const calculatePieSegments = () => {
     const radius = 40;
     const circumference = 2 * Math.PI * radius;
@@ -367,6 +324,9 @@ const Data = () => {
 
   const pieSegments = calculatePieSegments();
 
+  // ✅ Ambil 10 data TERBARU (tableData sudah sorted descending)
+  const latestTenData = tableData.slice(0, 10);
+
   useEffect(() => {
     const observerOptions = {
       threshold: 0.1,
@@ -385,10 +345,8 @@ const Data = () => {
       observer.observe(el);
     });
 
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
+    return () => observer.disconnect();
+  }, [tableData]);
 
   return (
     <div className="data-wrapper">
@@ -466,7 +424,6 @@ const Data = () => {
             ))}
           </div>
         </div>
-
         <div className="hero-container">
           <div className="hero-content">
             <h1 className="hero-title">Data Kasus Forensik</h1>
@@ -488,6 +445,7 @@ const Data = () => {
           <span className="date-year">{new Date().getFullYear()}</span>
         </div>
 
+        {/* Stats Cards */}
         <div className="stats-grid animate-on-scroll">
           <div className="stat-card">
             <div className="stat-icon-wrapper">
@@ -531,6 +489,7 @@ const Data = () => {
           </div>
         </div>
 
+        {/* Charts */}
         <div className="charts-container animate-on-scroll">
           <div className="chart-section" style={{ gridColumn: "1 / -1" }}>
             <h3 className="chart-title">
@@ -605,6 +564,7 @@ const Data = () => {
           </div>
         </div>
 
+        {/* ✅ Tabel: 10 data TERBARU, diurutkan terbaru di atas */}
         <div
           className="table-section animate-on-scroll"
           style={{
@@ -622,9 +582,25 @@ const Data = () => {
               justifyContent: "space-between",
               alignItems: "center",
               marginBottom: "20px",
+              flexWrap: "wrap",
+              gap: "10px",
             }}
           >
-            <h3 className="chart-title">Daftar Kasus Terkini</h3>
+            <div>
+              <h3 className="chart-title" style={{ marginBottom: "4px" }}>
+                10 Kasus Terbaru
+              </h3>
+              <p
+                style={{
+                  color: "rgba(255,255,255,0.5)",
+                  fontSize: "13px",
+                  margin: 0,
+                }}
+              >
+                Diurutkan dari yang paling baru · Total seluruh kasus:{" "}
+                <strong style={{ color: "#00d9ff" }}>{stats.total}</strong>
+              </p>
+            </div>
             <button
               onClick={fetchAgendaPerkara}
               disabled={loading}
@@ -644,7 +620,7 @@ const Data = () => {
             </button>
           </div>
 
-          {tableData.length === 0 && !loading ? (
+          {latestTenData.length === 0 && !loading ? (
             <div
               style={{
                 textAlign: "center",
@@ -667,38 +643,89 @@ const Data = () => {
                   <tr
                     style={{ borderBottom: "2px solid rgba(255,255,255,0.1)" }}
                   >
-                    <th style={{ padding: "15px", textAlign: "left" }}>
-                      No. Kasus
-                    </th>
-                    <th style={{ padding: "15px", textAlign: "left" }}>
-                      Jenis Kasus
-                    </th>
-                    <th style={{ padding: "15px", textAlign: "left" }}>
-                      Tanggal
-                    </th>
-                    <th style={{ padding: "15px", textAlign: "center" }}>
-                      Status
-                    </th>
-                    <th style={{ padding: "15px", textAlign: "center" }}>
-                      Prioritas
-                    </th>
-                    <th style={{ padding: "15px", textAlign: "left" }}>
-                      Petugas
-                    </th>
+                    {["#", "No. Kasus", "Jenis Kasus", "Tanggal Masuk", "Status", "Prioritas", "Pengirim"].map(
+                      (col, i) => (
+                        <th
+                          key={i}
+                          style={{
+                            padding: "15px",
+                            textAlign: i === 0 || i === 4 || i === 5 ? "center" : "left",
+                            color: "rgba(255,255,255,0.6)",
+                            fontWeight: 600,
+                            fontSize: "13px",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {col}
+                        </th>
+                      )
+                    )}
                   </tr>
                 </thead>
                 <tbody>
-                  {tableData.map((item, index) => (
+                  {latestTenData.map((item, index) => (
                     <tr
                       key={index}
                       style={{
                         borderBottom: "1px solid rgba(255,255,255,0.05)",
-                        transition: "all 0.3s ease",
+                        transition: "background 0.2s ease",
+                        background:
+                          index === 0
+                            ? "rgba(0, 217, 255, 0.05)"
+                            : "transparent",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background =
+                          "rgba(255,255,255,0.05)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background =
+                          index === 0
+                            ? "rgba(0, 217, 255, 0.05)"
+                            : "transparent";
                       }}
                     >
-                      <td style={{ padding: "15px" }}>{item.id}</td>
+                      <td style={{ padding: "15px", textAlign: "center" }}>
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            width: "28px",
+                            height: "28px",
+                            borderRadius: "50%",
+                            background:
+                              index === 0
+                                ? "linear-gradient(135deg, #0066ff, #00d9ff)"
+                                : "rgba(255,255,255,0.1)",
+                            fontSize: "12px",
+                            fontWeight: "700",
+                          }}
+                        >
+                          {index + 1}
+                        </span>
+                      </td>
+                      <td
+                        style={{
+                          padding: "15px",
+                          fontFamily: "monospace",
+                          fontSize: "13px",
+                          color: "#00d9ff",
+                        }}
+                      >
+                        {item.id}
+                      </td>
                       <td style={{ padding: "15px" }}>{item.jenis}</td>
-                      <td style={{ padding: "15px" }}>{item.tanggal}</td>
+                      <td
+                        style={{
+                          padding: "15px",
+                          color: "rgba(255,255,255,0.7)",
+                          fontSize: "13px",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {item.tanggal}
+                      </td>
                       <td style={{ padding: "15px", textAlign: "center" }}>
                         <span
                           style={{
@@ -709,6 +736,7 @@ const Data = () => {
                             background:
                               item.status === "Proses" ? "#ffa500" : "#00ff88",
                             color: "#000",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {item.status}
@@ -726,12 +754,21 @@ const Data = () => {
                                 ? "#ff4444"
                                 : "#ffa500",
                             color: "#fff",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {item.priority}
                         </span>
                       </td>
-                      <td style={{ padding: "15px" }}>{item.petugas}</td>
+                      <td
+                        style={{
+                          padding: "15px",
+                          color: "rgba(255,255,255,0.8)",
+                          fontSize: "13px",
+                        }}
+                      >
+                        {item.petugas}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
