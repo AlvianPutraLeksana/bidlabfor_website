@@ -19,9 +19,10 @@ const Login = () => {
     setLoading(true);
 
     try {
-      // Menggunakan path relatif agar di-proxy oleh Vite (hindari CORS)
+      // Gunakan path relatif agar request lewat proxy Vite (/api -> VITE_API_BASE_URL)
+      // Ini menghindari CORS karena browser tetap request ke origin yang sama (localhost:5173).
       const res = await axios.post(
-        "https://puslabfor-backend-production.up.railway.app/api/login",
+        "/api/login",
         { email, password },
         {
           headers: {
